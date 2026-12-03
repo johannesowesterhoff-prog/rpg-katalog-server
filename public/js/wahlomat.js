@@ -38,13 +38,13 @@ const B = {
 // Gewichte so kalibriert, dass bei gemischten Antworten Genre, Ton und
 // Spielstil je etwa 12–14 % der Unterschiede zwischen den Spielen ausmachen und
 // die übrigen acht Bereiche je etwa 7–8 % (Härte = Bedrohung + Scheitern).
-// Simulation braucht ein höheres Gewicht als Fluff, weil die Spiele dort eng
-// beieinanderliegen (meist 2–2,5) und ein Regler sonst kaum trennt.
+// Simulation braucht etwas mehr Gewicht als Fluff, weil die meisten Spiele
+// zwischen 1,5 und 2,5 liegen und ein Regler dort weniger trennt.
 // Die Zahlen selbst sind deshalb ungleich: Ja/Nein-Fragen (Genre, Ton) trennen
 // stärker als Regler mit Teilpunkten, und fast jedes Spiel trifft irgendeinen
 // Spielstil. Gemessen mit zufälligen Profilen gegen die Katalogdaten (neu
 // kalibriert Dez. 2026; scripts/check-wahlomat.mjs prüft die Anteile).
-const W = { genre: 6, tone: 5.5, threat: 4.5, activities: 6, agency: 11, figures: 10, lethality: 4.5, crunch: 11, narrativ: 10, fluff: 8, simulation: 10, vorbereitung: 9, subGenre: 8, subTon: 8, fokus: 8 };
+const W = { genre: 6, tone: 5.5, threat: 4.5, activities: 6, agency: 11, figures: 10, lethality: 4.5, crunch: 11, narrativ: 10, fluff: 8, simulation: 9.5, vorbereitung: 9, subGenre: 8, subTon: 8, fokus: 8 };
 
 // Tag-Matrizen: je Kategorie 0–5 Begriffe. Die Auswahllisten entstehen beim
 // Laden aus den tatsächlich vergebenen Tags (siehe renderWahlomat).
