@@ -66,6 +66,21 @@ export async function renderDetail(root, slug, ctx) {
     <p class="faint" style="font-size:var(--text-xs);margin:-.4rem 0 .2rem">${v == null ? 'Noch nicht bewertet.' : esc(scaleLabel(key, v))}</p>`;
   };
 
+  // Spielgefühl: recherchierte Werte aus dem Adminbereich (Begründungen bleiben intern).
+  const feel = g.wahlomat_profile || {};
+  const feelRow = ([key, label, help, levels]) => {
+    const v = feel[key] == null ? null : Number(feel[key]);
+    const pct = v == null ? 0 : ((v - 1) / 4) * 100;
+    const level = v == null ? 'Noch nicht bewertet.' : (Number.isInteger(v) ? levels[v - 1] : 'etwa ' + levels[Math.round(v) - 1]);
+    return `<div class="row">
+      <span class="muted" title="${esc(help)}">${label}</span>
+      <span class="bar"><i style="width:${pct}%"></i></span>
+      <b style="font-family:var(--font-display)">${v == null ? '–' : fmtScale(v) + ' / 5'}</b>
+    </div>
+    <p class="faint" style="font-size:var(--text-xs);margin:-.4rem 0 .2rem">${esc(level)}</p>`;
+  };
+  const feelShown = FEEL_SCALES.some(([key]) => feel[key] != null);
+
   const products = g.products || [];
   const sessions = g.play_sessions || [];
   const showCampaign = sessions.some((s) => s.campaign != null);
@@ -83,6 +98,14 @@ export async function renderDetail(root, slug, ctx) {
           <p><strong>Crunch</strong> = Detailgrad der Regeln (was mechanisch simuliert wird) · <strong>Narrativ</strong> = Erzählmechanik (wie stark die Regeln narratives Spielen unterstützen) · <strong>Fluff</strong> = Ausarbeitung der Spielwelt (wie viel Lore es gibt, über alle offiziellen Veröffentlichungen – unabhängig vom eigenen Bestand).</p>
         </details>
       </section>
+
+      ${feelShown ? `<section class="section">
+        <h2>Spielgefühl</h2>
+        <div class="scale-detail">${FEEL_SCALES.map(feelRow).join('')}</div>
+        <details class="scale-info"><summary>ⓘ Was bedeuten diese Werte?</summary>
+          ${FEEL_SCALES.map(([, label, help]) => `<p><strong>${label}</strong> = ${esc(help)}</p>`).join('')}
+        </details>
+      </section>` : ''}
 
       ${g.long_description ? `<section class="section"><h2>Beschreibung</h2><p>${esc(g.long_description)}</p></section>` : ''}
 
@@ -165,6 +188,22 @@ export async function renderDetail(root, slug, ctx) {
     root.appendChild(el(`<p><a class="btn btn-sm" href="#/admin/editor/${g.id}">Diesen Eintrag im Adminbereich bearbeiten</a></p>`));
   }
 }
+
+// Spielgefühl-Werte auf der Detailseite: [Schlüssel, Name, Erklärung, Stufen 1–5].
+const FEEL_SCALES = [
+  ['gefahr', 'Bedrohung', 'Wie gefährlich ist die Welt? 1 = entspannt und sicher · 5 = existenziell bedrohlich',
+    ['entspannt und sicher', 'gelegentlich gefährlich', 'spürbar gefährlich', 'ständig unter Druck', 'existenziell bedrohlich']],
+  ['letalitaet', 'Folgen des Scheiterns', 'Was kostet ein Fehlschlag? 1 = die Handlung geht immer weiter · 5 = Tod der Figur jederzeit möglich',
+    ['die Handlung geht immer weiter', 'Rückschläge', 'spürbare Verluste', 'schwere Verluste', 'Tod der Figur jederzeit möglich']],
+  ['figurenkompetenz', 'Figurenkompetenz', 'Wie fähig sind die Figuren zu Beginn? 1 = Alltagsmenschen · 5 = große Held:innen',
+    ['Alltagsmenschen', 'Neulinge oder Underdogs', 'fähige Abenteurer:innen', 'Profis', 'große Held:innen']],
+  ['handlungsfreiheit', 'Handlungsfreiheit', 'Wer setzt die Ziele? 1 = klarer Auftrag · 5 = die Gruppe setzt Ziele und Richtung',
+    ['klarer Auftrag', 'feste Abenteuer mit Spielraum', 'Mischung aus Abenteuern und eigenen Zielen', 'offene Welt', 'Sandbox']],
+  ['simulation', 'Simulation', 'Wie realistisch bilden die Regeln die Welt ab, unabhängig von ihrer Menge? 1 = abstrakt · 5 = Simulation',
+    ['abstrakt, Regeln dienen der Dramaturgie', 'überwiegend abstrakt', 'einzelne bodenständige Teilsysteme', 'realitätsnah', 'Simulation bis ins Detail']],
+  ['vorbereitung', 'Vorbereitung', 'Wie viel muss die Spielleitung vorbereiten? 1 = sofort loslegen · 5 = sehr aufwendig',
+    ['sofort loslegen', 'kurz, ein Heft lesen', 'Abenteuer lesen, Szenen vorbereiten', 'aufwendig: dichte Welt oder Kampagne', 'sehr aufwendig: Welt, Kampagne und viele Regeln']],
+];
 
 function scaleLabel(key, v) {
   const raw = SCALE_LABELS[key][Math.round(v) - 1] || '';

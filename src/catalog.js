@@ -23,7 +23,9 @@ function toScale(v) {
 // Interne Wahlomat-Werte (nur Admin + Wahlomat, nirgends im Katalog
 // angezeigt). Leere Werte fallen weg; ist gar nichts gesetzt, wird NULL
 // gespeichert und der Wahlomat schätzt wie bisher aus den Tags.
-export const WAHLOMAT_KEYS = ['welt_fremdheit', 'gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
+// Spielgefühl-Werte je Spiel (1–5). Die ersten vier rechnet der Wahlomat mit;
+// Simulation und Vorbereitung werden bisher nur im Katalog gezeigt.
+export const WAHLOMAT_KEYS = ['gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit', 'simulation', 'vorbereitung'];
 function toWahlomatProfile(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {};
