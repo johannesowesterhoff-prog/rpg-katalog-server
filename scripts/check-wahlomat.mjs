@@ -65,6 +65,7 @@ function bestProfile(g) {
       handlungsfreiheit: snap(g.handlungsfreiheit),
       figurenkompetenz: [figures.reduce((a, b) => (Math.abs(b - g.figurenkompetenz) < Math.abs(a - g.figurenkompetenz) ? b : a))],
       crunch: snap(g.crunch), narrativ: snap(g.narrativ), fluff: snap(g.fluff),
+      simulation: snap(g.simulation), vorbereitung: snap(g.vorbereitung),
       priorities: [],
       subGenre: pick(g, 'subGenre'),
       subTon: pick(g, 'subTon'),
@@ -130,7 +131,7 @@ if (master?.tags) {
 const close = [...results].map(([id, r]) => ({ title: games.find((g) => g.id === id).title, gap: r.score - r.second.score, second: r.second.title }))
   .filter((r) => r.gap < 5).sort((a, b) => a.gap - b.gap);
 if (close.length) warnings.push(`Knapper Vorsprung (< 5 Punkte) bei ${close.length} Spielen: ${close.map((r) => `${r.title} vor ${r.second} (+${r.gap.toFixed(1)})`).join('; ')}`);
-const AXES = ['crunch', 'narrativ', 'fluff', 'gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
+const AXES = ['crunch', 'narrativ', 'fluff', 'simulation', 'vorbereitung', 'gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
 const unstable = [];
 for (const g of games) {
   const { profile } = results.get(g.id);
@@ -164,10 +165,10 @@ for (let r = 0; r < RUNS; r++) {
     genre: budget(B.genre.labels), ton: budget(B.ton.labels), aktivitaeten: budget(B.aktivitaeten.labels),
     gefahr: hart, letalitaet: hart, handlungsfreiheit: scalar(),
     figurenkompetenz: rnd() < 0.2 ? null : [choose(figures)],
-    crunch: scalar(), narrativ: scalar(), fluff: scalar(), priorities: [], subGenre: [], subTon: [], fokus: [],
+    crunch: scalar(), narrativ: scalar(), fluff: scalar(), simulation: scalar(), vorbereitung: scalar(), priorities: [], subGenre: [], subTon: [], fokus: [],
   };
   const rows = games.map((g) => scoreGame(g, profile).breakdown);
-  const labels = { Genre: ['Genre'], Ton: ['Ton'], Spielstil: ['Spielstil'], 'Härte': ['Bedrohung', 'Scheitern'], Freiheit: ['Freiheit'], Figurenbild: ['Figurenbild'], Crunch: ['Crunch'], Narrativ: ['Narrativ'], Fluff: ['Fluff'] };
+  const labels = { Genre: ['Genre'], Ton: ['Ton'], Spielstil: ['Spielstil'], 'Härte': ['Bedrohung', 'Scheitern'], Freiheit: ['Freiheit'], Figurenbild: ['Figurenbild'], Crunch: ['Crunch'], Narrativ: ['Narrativ'], Fluff: ['Fluff'], Simulation: ['Simulation'], Vorbereitung: ['Vorbereitung'] };
   const variances = Object.fromEntries(Object.entries(labels).map(([name, parts]) => {
     const vals = rows.map((b) => parts.reduce((s2, p) => s2 + (b[p] || 0), 0));
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;

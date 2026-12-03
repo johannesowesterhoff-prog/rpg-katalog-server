@@ -1,6 +1,6 @@
 // RPG-Wahlomat: sieben Schritte – Vor dem Start (Name, Gruppe, Blaupause),
-// Genre, Ton, Spielstil, Figuren & Freiheit, die drei Skalen (Crunch,
-// Narrativ, Fluff) und Prioritäten, danach ein
+// Genre, Ton, Spielstil, Figuren & Freiheit, Regeln und Welt (Crunch,
+// Simulation, Narrativ, Fluff, Vorbereitungsaufwand) und Prioritäten, danach ein
 // Ranking der eigenen Sammlung. Genre, Ton und Spielstil haben je eine
 // Tag-Matrix, aus der man 0–3 Untergenres, Untertöne bzw. Fokus-Tags wählt.
 //
@@ -11,6 +11,8 @@
 //    vergebenen Tags gebaut -- neue Top-Genres/-Tones tauchen also
 //    automatisch auf, nichts ist hartkodiert.
 //  - Spielstil/Aktivitäten: aus Spielfokus-Tags abgeleitet (play_focus).
+//  - Simulation und Vorbereitungsaufwand: recherchierte Werte aus
+//    games.wahlomat_profile (öffentlich auf der Detailseite); fehlt einer, gilt 3.
 //  - Bedrohung/Druck, Folgen des Scheiterns,
 //    Figurenkompetenz, Handlungsfreiheit: kommen aus den internen
 //    Wahlomat-Werten (games.wahlomat_profile, nur im Admin sichtbar). Fehlt
@@ -34,13 +36,15 @@ const B = {
 };
 
 // Gewichte so kalibriert, dass bei gemischten Antworten Genre, Ton und
-// Spielstil je etwa 15 % der Unterschiede zwischen den Spielen ausmachen und
-// die übrigen sechs Bereiche je etwa 9–10 % (Härte = Bedrohung + Scheitern).
+// Spielstil je etwa 12–14 % der Unterschiede zwischen den Spielen ausmachen und
+// die übrigen acht Bereiche je etwa 7–8 % (Härte = Bedrohung + Scheitern).
+// Simulation braucht ein höheres Gewicht als Fluff, weil die Spiele dort eng
+// beieinanderliegen (meist 2–2,5) und ein Regler sonst kaum trennt.
 // Die Zahlen selbst sind deshalb ungleich: Ja/Nein-Fragen (Genre, Ton) trennen
 // stärker als Regler mit Teilpunkten, und fast jedes Spiel trifft irgendeinen
 // Spielstil. Gemessen mit zufälligen Profilen gegen die Katalogdaten (neu
-// kalibriert Nov. 2026; scripts/check-wahlomat.mjs prüft die Anteile).
-const W = { genre: 6, tone: 5.5, threat: 4.5, activities: 6, agency: 11, figures: 10, lethality: 4.5, crunch: 11, narrativ: 10, fluff: 8, subGenre: 8, subTon: 8, fokus: 8 };
+// kalibriert Dez. 2026; scripts/check-wahlomat.mjs prüft die Anteile).
+const W = { genre: 6, tone: 5.5, threat: 4.5, activities: 6, agency: 11, figures: 10, lethality: 4.5, crunch: 11, narrativ: 10, fluff: 8, simulation: 10, vorbereitung: 9, subGenre: 8, subTon: 8, fokus: 8 };
 
 // Tag-Matrizen: je Kategorie 0–5 Begriffe. Die Auswahllisten entstehen beim
 // Laden aus den tatsächlich vergebenen Tags (siehe renderWahlomat).
@@ -105,11 +109,13 @@ const PRIORITY_OPTIONS = [
   ['Crunch', 'Crunch (Detailgrad der Regeln)'],
   ['Narrativ', 'Erzählmechanik (Narrativ)'],
   ['Fluff', 'Welt-Ausarbeitung (Fluff)'],
+  ['Simulation', 'Simulation (Realismus der Regeln)'],
+  ['Vorbereitung', 'Vorbereitungsaufwand'],
 ];
 const PRIORITY_MAX = 3;
 // Regler-Schlüssel -> internes Komponenten-Label (für "Egal": abgewählte Regler
 // im Prioritäten-Schritt sperren und im Ergebnis benennen).
-const SCALAR_TO_PRIORITY = { gefahr: 'Härte', handlungsfreiheit: 'Freiheit', letalitaet: 'Härte', figurenkompetenz: 'Figurenbild', crunch: 'Crunch', narrativ: 'Narrativ', fluff: 'Fluff' };
+const SCALAR_TO_PRIORITY = { gefahr: 'Härte', handlungsfreiheit: 'Freiheit', letalitaet: 'Härte', figurenkompetenz: 'Figurenbild', crunch: 'Crunch', narrativ: 'Narrativ', fluff: 'Fluff', simulation: 'Simulation', vorbereitung: 'Vorbereitung' };
 const PRIORITY_BOOST = 1.5;
 
 // Einzelfragen mit Regler 1-5, je Schritt zugeordnet.
@@ -117,7 +123,7 @@ const RANGES = {
   // Eine Frage für Bedrohung UND Scheitern-Folgen: Die beiden wurden fast
   // immer gleich beantwortet. Der Wert gilt für beide Achsen.
   5: [['gefahr', 'Wie hart soll es werden?', '1 = gemütlich, Scheitern kostet wenig · 5 = gnadenlos, Figurentod jederzeit möglich'], ['handlungsfreiheit', 'Wie offen soll die Handlung sein?', '1 = klarer Auftrag · 5 = Gruppe setzt Ziele und Richtung']],
-  6: [['crunch', 'Wie detailliert sollen die Regeln sein?', '1 = sehr leicht, wenige Werte · 5 = sehr regelreich (viele Teilsysteme und Sonderregeln, Charakterbau …)'], ['narrativ', 'Wie stark sollen die Regeln narratives Spiel unterstützen?', '1 = klassisch, Regeln lösen Aktionen auf · 5 = die Regeln drehen sich ums gemeinsame Erzählen'], ['fluff', 'Wie ausgearbeitet soll die Spielwelt sein?', '1 = loser Rahmen, viel selbst ausdenken · 5 = viel Lore: Geschichte, Orte, Fraktionen, Hintergrundmaterial']],
+  6: [['crunch', 'Wie detailliert sollen die Regeln sein?', '1 = sehr leicht, wenige Werte · 5 = sehr regelreich (viele Teilsysteme und Sonderregeln, Charakterbau …)'], ['simulation', 'Wie realistisch sollen die Regeln die Welt abbilden?', '1 = abstrakt, Regeln dienen der Dramaturgie · 5 = Simulation bis ins Detail'], ['narrativ', 'Wie stark sollen die Regeln narratives Spiel unterstützen?', '1 = klassisch, Regeln lösen Aktionen auf · 5 = die Regeln drehen sich ums gemeinsame Erzählen'], ['fluff', 'Wie ausgearbeitet soll die Spielwelt sein?', '1 = loser Rahmen, viel selbst ausdenken · 5 = viel Lore: Geschichte, Orte, Fraktionen, Hintergrundmaterial'], ['vorbereitung', 'Wie viel Vorbereitung soll es vor dem ersten Abend sein?', '1 = sofort loslegen · 5 = sich gründlich in Welt, Kampagne und Regeln einlesen']],
 };
 // Ein Satz je Stufe: Unter dem Regler steht, was der gewählte Wert bedeutet.
 const RANGE_DESC = {
@@ -125,6 +131,8 @@ const RANGE_DESC = {
   handlungsfreiheit: ['Klarer Auftrag – die Handlung ist weitgehend vorgegeben.', 'Feste Abenteuer mit Spielraum, wie die Gruppe sie löst.', 'Mischung aus vorbereiteten Abenteuern und eigenen Zielen.', 'Offene Welt – die Gruppe entscheidet meist selbst, wohin es geht.', 'Sandbox – die Gruppe setzt Ziele und Richtung komplett selbst.'],
   crunch: ['Kaum Regeln – ein Wurf entscheidet, es gibt nur wenige Werte.', 'Ein paar Werte, kaum Sonderregeln, in 15 Minuten erklärt.', 'Solides Regelwerk – Fertigkeiten, Kampf und einige Sonderregeln.', 'Regelreich – viele Teilsysteme und Sonderregeln, Charakterbau lohnt sich.', 'Sehr regelreich – eigene Regeln für Kampf, Verletzungen, Ausrüstung und mehr.'],
   narrativ: ['Klassisch – Regeln lösen Aktionen auf, erzählt wird frei drumherum.', 'Wenig Erzählmechanik – gutes Rollenspiel wird hier und da belohnt.', 'Ausgewogen – einige Regeln fördern Drama, Charakterspiel und Wendungen.', 'Stark – Mechaniken treiben Szenen und Konflikte an, die Spieler:innen bringen eigene Fakten ein.', 'Durchgehend narrativ – die Regeln dienen dem Erzählen, alle gestalten Handlung und Welt mit.'],
+  simulation: ['Abstrakt – die Regeln dienen der Dramaturgie, nicht der Realität.', 'Überwiegend abstrakt mit ein paar bodenständigen Details.', 'Einzelne bodenständige Teilsysteme, etwa Vorräte, Licht oder Verletzungen.', 'Realitätsnah – vieles verhält sich, wie man es in der Welt erwarten würde.', 'Simulation bis ins Detail – Wunden, Ausrüstung und Alltag folgen genauen Regeln.'],
+  vorbereitung: ['Sofort loslegen – auspacken, kurz erklären, spielen.', 'Kurz vorbereiten – ein Heft oder ein paar Seiten lesen.', 'Ein Abenteuer lesen und Szenen vorbereiten.', 'Aufwendig – eine dichte Welt verinnerlichen oder eine Kampagne aufbauen.', 'Sehr aufwendig – Welt, Kampagne und viele Regeln gründlich einlesen.'],
   fluff: ['Loser Rahmen – fast alles denkt sich die Gruppe selbst aus.', 'Knappe Welt mit ein paar Eckpunkten.', 'Solide ausgearbeitete Welt mit Orten und Fraktionen.', 'Umfangreiche Welt mit viel Hintergrund und Abenteuern.', 'Enzyklopädisch – Geschichte, Karten und Material ohne Ende.'],
 };
 
@@ -134,7 +142,7 @@ const STEPS = [
   { n: 3, title: 'Ton & Themen', lede: 'Welche Stimmung soll deine Runde prägen?', budget: 'ton', budgetLegend: 'Welcher Grundton passt zu dir?' },
   { n: 4, title: 'Spielstil', lede: 'Was möchtest du am Tisch überwiegend tun?', budget: 'aktivitaeten', budgetLegend: 'Worauf soll der Fokus liegen?' },
   { n: 5, title: 'Figuren, Härte & Freiheit', lede: 'Wen spielst du, wie hart darf die Welt sein – und wie offen die Handlung?' },
-  { n: 6, title: 'Regeln, Erzählweise & Welttiefe', lede: 'Wie viel System, wie viel gemeinsame Gestaltung und wie viel ausgearbeitete Welt willst du?' },
+  { n: 6, title: 'Regeln, Welt & Vorbereitung', lede: 'Wie viel System, wie viel Realismus, wie viel gemeinsame Gestaltung, wie viel ausgearbeitete Welt – und wie viel Vorbereitung willst du?' },
   { n: 7, title: 'Prioritäten', lede: 'Optional: Was soll im Ergebnis besonders stark zählen?', priorities: true },
 ];
 
@@ -149,6 +157,8 @@ const HELP = {
   figurenkompetenz: { text: 'Wie fähig sind die Figuren zu Beginn im Vergleich zur Welt? Kleine Leute, die über sich hinauswachsen – oder Profis und Held:innen, die von Anfang an glänzen?' },
   crunch: { text: 'Wie umfangreich und detailliert sind die Regeln? Niedrig: wenige Werte, die meisten Situationen entscheidet ein einfacher Wurf. Hoch: eigene Regeln für Kampf, Verletzungen, Ausrüstung, Reisen und mehr.' },
   narrativ: { text: 'Steuern die Regeln nur, ob eine Aktion gelingt – oder auch, wie sich die Geschichte entwickelt? Niedrig: Würfel entscheiden über Treffer und Erfolg, die Handlung erzählt die Spielleitung frei drumherum. Hoch: Regeln für Szenen, Dramatik und Wendungen; Spieler:innen dürfen oft selbst Fakten über die Welt festlegen, nicht nur über ihre Figur.' },
+  simulation: { text: 'Wie realistisch bilden die Regeln die Welt ab – unabhängig davon, wie viele Regeln es gibt? Niedrig: Regeln dienen der Spannung und Dramaturgie, Ausrüstung und Wunden bleiben abstrakt. Hoch: Verletzungen, Vorräte, Reisen und Alltag folgen nachvollziehbaren, realitätsnahen Regeln.' },
+  vorbereitung: { text: 'Wie viel muss vor dem ersten Abend gelesen und vorbereitet werden – von der Spielleitung oder, bei Spielen ohne Spielleitung, von der Gruppe? Niedrig: auspacken und loslegen. Hoch: sich in eine dichte Welt, eine Kampagne und viele Regeln einlesen. Manche lieben genau das, andere wollen schnell spielen.' },
   fluff: { text: 'Wie ausgearbeitet ist die Welt – wie viel Lore gibt es? Gemeint ist alles offiziell Veröffentlichte: Geschichte, Orte, Fraktionen, Abenteuer. Niedrig: ein loser Rahmen, den die Gruppe selbst füllt. Hoch: viele Bücher voller Hintergrund.' },
   tags: { text: 'Optional: Wähle bis zu fünf Begriffe, die für dich infrage kommen. Du musst nicht alle in einem Spiel wiederfinden: Ein Spiel passt voll, wenn seine eigenen Begriffe dieser Art in deiner Auswahl liegen. Mehrere Begriffe sind Alternativen. Die Zahl dahinter zeigt, wie viele Spiele den Begriff tragen.' },
   priorities: { text: 'Jede Frage zählt normalerweise mit ihrem festen Gewicht ins Ergebnis. Was du hier ankreuzt, zählt anderthalbmal so viel – etwa „Crunch“, wenn dir die Regelmenge wichtiger ist als alles andere. Nicht Angekreuztes zählt weiter ganz normal mit, es wird nichts ausgeblendet. Wer nichts wählt, bekommt ein ausgewogenes Ergebnis.' },
@@ -210,7 +220,7 @@ function automaticProfile(game) {
   };
 }
 
-const WAHLOMAT_AXES = ['gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
+const WAHLOMAT_AXES = ['gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit', 'simulation', 'vorbereitung'];
 
 function buildGames(catalog) {
   if (!catalog || !Array.isArray(catalog.games) || !catalog.games.length) {
@@ -233,6 +243,7 @@ function buildGames(catalog) {
       fluff: Number(game.fluff ?? 3),
       subGenre: aliasTags('subGenre', g.genre_setting), subTon: g.tone_theme, fokus: g.play_focus,
       usp: Array.isArray(game.usp) ? game.usp : [],
+      simulation: 3, vorbereitung: 3,
       ...automaticProfile(g),
       // Im Admin gepflegte Werte haben Vorrang vor der Tag-Schätzung.
       ...Object.fromEntries(Object.entries(game.wahlomat_profile || {})
@@ -324,7 +335,7 @@ const hasPicks = (profile, kind) => Array.isArray(profile[kind]) && profile[kind
 const hasWishes = (wishes) => Object.values(wishes || {}).some((v) => v);
 function profileHasAnswers(profile) {
   return hasWishes(profile.genre) || hasWishes(profile.ton) || hasWishes(profile.aktivitaeten)
-    || ['gefahr', 'letalitaet', 'handlungsfreiheit', 'figurenkompetenz', 'crunch', 'narrativ', 'fluff'].some((k) => profile[k] != null)
+    || ['gefahr', 'letalitaet', 'handlungsfreiheit', 'figurenkompetenz', 'crunch', 'narrativ', 'fluff', 'simulation', 'vorbereitung'].some((k) => profile[k] != null)
     || Object.keys(TAG_KINDS).some((k) => Array.isArray(profile[k]) && profile[k].length > 0);
 }
 function scoreGame(game, profile) {
@@ -339,6 +350,8 @@ function scoreGame(game, profile) {
     ['Crunch', W.crunch, profile.crunch != null, profile.crunch != null ? proximity(game.crunch, profile.crunch) : 0],
     ['Narrativ', W.narrativ, profile.narrativ != null, profile.narrativ != null ? proximity(game.narrativ, profile.narrativ) : 0],
     ['Fluff', W.fluff, profile.fluff != null, profile.fluff != null ? proximity(game.fluff, profile.fluff) : 0],
+    ['Simulation', W.simulation, profile.simulation != null, profile.simulation != null ? proximity(game.simulation, profile.simulation) : 0],
+    ['Vorbereitung', W.vorbereitung, profile.vorbereitung != null, profile.vorbereitung != null ? proximity(game.vorbereitung, profile.vorbereitung) : 0],
     ...Object.entries(TAG_KINDS).map(([kind, cfg]) => [cfg.comp, W[kind], hasPicks(profile, kind), pickScore(game[kind] || [], profile[kind], cfg.full, (game.genre || []).includes(UNIVERSAL))]),
   ];
   // Bis zu drei per "Prioritäten"-Schritt gewählte Dimensionen zählen stärker.
@@ -364,6 +377,8 @@ const SCALAR_AXES = [
   ['crunch', 'Passender Regelumfang', 'Mehr Crunch als gewünscht', 'Weniger Crunch als gewünscht'],
   ['narrativ', 'Passende Erzählmechanik', 'Mehr Erzählmechanik als gewünscht', 'Weniger Erzählmechanik als gewünscht'],
   ['fluff', 'Passende Welttiefe', 'Mehr Lore als gewünscht', 'Weniger Lore als gewünscht'],
+  ['simulation', 'Passender Realismus der Regeln', 'Realistischer als gewünscht', 'Abstrakter als gewünscht'],
+  ['vorbereitung', 'Passender Vorbereitungsaufwand', 'Mehr Vorbereitung als gewünscht', 'Weniger Vorbereitung als gewünscht'],
   ['gefahr', 'Passende Bedrohungsintensität', 'Bedrohlicher als gewünscht', 'Harmloser als gewünscht'],
   ['letalitaet', 'Passende Schärfe beim Scheitern', 'Tödlicher als gewünscht', 'Glimpflicher als gewünscht'],
   ['handlungsfreiheit', 'Passende Handlungsfreiheit', 'Offener als gewünscht', 'Linearer als gewünscht'],
@@ -512,7 +527,7 @@ const lowerFirst = (t) => (/^(Genre|Ton|Begriffe?) /.test(t) ? t : t[0].toLowerC
 
 // Gewicht je Regler-Achse (wie in scoreGame), um die teuerste Abweichung
 // einer Person zu finden.
-const AXIS_WEIGHT = { crunch: W.crunch, narrativ: W.narrativ, fluff: W.fluff, gefahr: W.threat, letalitaet: W.lethality, handlungsfreiheit: W.agency };
+const AXIS_WEIGHT = { crunch: W.crunch, narrativ: W.narrativ, fluff: W.fluff, simulation: W.simulation, vorbereitung: W.vorbereitung, gefahr: W.threat, letalitaet: W.lethality, handlungsfreiheit: W.agency };
 
 // Die Abweichung, die eine Person die meisten Punkte kostet: verfehltes
 // Genre/Ton oder der Regler mit dem größten gewichteten Abstand.
@@ -565,6 +580,7 @@ const RADAR_AXES = [
   ['letalitaet', 'Scheitern', 'Scheitern-Folgen'],
   ['figurenkompetenz', 'Figuren', 'Figurenkompetenz'], ['crunch', 'Crunch', 'Crunch'],
   ['narrativ', 'Narrativ', 'Erzählmechanik (Narrativ)'], ['fluff', 'Fluff', 'Welt-Ausarbeitung'],
+  ['simulation', 'Simulation', 'Simulation'], ['vorbereitung', 'Vorbereitung', 'Vorbereitungsaufwand'],
 ];
 const fmtNum = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 
@@ -995,7 +1011,7 @@ export async function renderWahlomat(root, params, groupId = null) {
     // oder eine Figurenstufe anklickt, aktiviert die Frage damit.
     figurenkompetenz: null,
     gefahr: null, handlungsfreiheit: null, letalitaet: null,
-    crunch: null, narrativ: null, fluff: null,
+    crunch: null, narrativ: null, fluff: null, simulation: null, vorbereitung: null,
     priorities: [],
     subGenre: [], subTon: [], fokus: [],
     // Spiel, mit dessen Profil vorbelegt wurde (nur zur Anzeige).
@@ -1283,7 +1299,7 @@ export async function renderWahlomat(root, params, groupId = null) {
     state.aktivitaeten = freshBudget('aktivitaeten');
     Object.entries(g.aktivitaeten).forEach(([k, v]) => { if (v >= 3) state.aktivitaeten[k] = 4; });
     // Ohne erkannten Spielstil bleibt nichts gewählt – dann fragt Schritt 4 nach.
-    ['handlungsfreiheit', 'crunch', 'narrativ', 'fluff'].forEach((k) => { state[k] = Math.round(g[k] * 2) / 2; });
+    ['handlungsfreiheit', 'crunch', 'narrativ', 'fluff', 'simulation', 'vorbereitung'].forEach((k) => { state[k] = Math.round(g[k] * 2) / 2; });
     // Die Vorlage übernimmt Bedrohung und Scheitern-Folgen getrennt, damit das
     // Spiel sich selbst exakt trifft. Erst wer den Härte-Regler bewegt, setzt
     // wieder beide auf denselben Wert.
@@ -1431,6 +1447,7 @@ export async function renderWahlomat(root, params, groupId = null) {
       gefahr: state.gefahr, handlungsfreiheit: state.handlungsfreiheit,
       figurenkompetenz: state.figurenkompetenz, letalitaet: state.letalitaet,
       crunch: state.crunch, narrativ: state.narrativ, fluff: state.fluff,
+      simulation: state.simulation, vorbereitung: state.vorbereitung,
       priorities: state.priorities,
       subGenre: state.subGenre, subTon: state.subTon, fokus: state.fokus,
     };
