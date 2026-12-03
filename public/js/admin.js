@@ -15,7 +15,7 @@ const WAHLOMAT_FIELDS = [
   ['figurenkompetenz', 'Figurenkompetenz', '1,5 = Alltagsmenschen · 3 = fähige Abenteurer:innen · 5 = große Held:innen'],
   ['handlungsfreiheit', 'Handlungsfreiheit', '1 = klarer Auftrag · 5 = Gruppe setzt Ziele und Richtung (gemeint ist die Wahl der Ziele, nicht der Lösungsweg)'],
   ['simulation', 'Simulation', '1 = abstrakt (Regeln bilden Dramaturgie ab) · 3 = einzelne bodenständige Teilsysteme · 5 = Simulation (Trefferzonen, Einzelwunden, Alltag mit Regeln); unabhängig von der Regelmenge (Crunch)'],
-  ['vorbereitung', 'Vorbereitung', '1 = sofort loslegen · 3 = Abenteuer lesen, Szenen vorbereiten · 4 = dichte Welt verinnerlichen ODER Kampagne aufbauen · 5 = beides plus viele Regeln'],
+  ['vorbereitung', 'Vorbereitungsaufwand', 'vor dem ersten Abend, von Spielleitung oder Gruppe: 1 = sofort loslegen · 3 = Abenteuer lesen, Szenen vorbereiten · 4 = dichte Welt verinnerlichen ODER Kampagne aufbauen · 5 = beides plus viele Regeln'],
 ];
 let master = null;
 

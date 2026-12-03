@@ -71,7 +71,7 @@ export async function renderDetail(root, slug, ctx) {
   const feelRow = ([key, label, help, levels]) => {
     const v = feel[key] == null ? null : Number(feel[key]);
     const pct = v == null ? 0 : ((v - 1) / 4) * 100;
-    const level = v == null ? 'Noch nicht bewertet.' : (Number.isInteger(v) ? levels[v - 1] : 'etwa ' + levels[Math.round(v) - 1]);
+    const level = v == null ? 'Noch nicht bewertet.' : levelText(levels, v);
     return `<div class="row">
       <span class="muted" title="${esc(help)}">${label}</span>
       <span class="bar"><i style="width:${pct}%"></i></span>
@@ -95,7 +95,7 @@ export async function renderDetail(root, slug, ctx) {
         <h2>Einordnung der drei Skalen</h2>
         <div class="scale-detail">${scaleRow('crunch', 'Crunch')}${scaleRow('narrative', 'Narrativ')}${scaleRow('fluff', 'Fluff')}</div>
         <details class="scale-info"><summary>ⓘ Was bedeuten die Skalen?</summary>
-          <p><strong>Crunch</strong> = Detailgrad der Regeln (was mechanisch simuliert wird) · <strong>Narrativ</strong> = Erzählmechanik (wie stark die Regeln narratives Spielen unterstützen) · <strong>Fluff</strong> = Ausarbeitung der Spielwelt (wie viel Lore es gibt, über alle offiziellen Veröffentlichungen – unabhängig vom eigenen Bestand).</p>
+          <p><strong>Crunch</strong> = Umfang und Detailgrad der Regeln (wie viele Werte, Sonderregeln und Teilsysteme es gibt; wie realistisch sie sind, zeigt der Wert Simulation) · <strong>Narrativ</strong> = Erzählmechanik (wie stark die Regeln narratives Spielen unterstützen) · <strong>Fluff</strong> = Ausarbeitung der Spielwelt (wie viel Lore es gibt, über alle offiziellen Veröffentlichungen – unabhängig vom eigenen Bestand).</p>
         </details>
       </section>
 
@@ -201,14 +201,20 @@ const FEEL_SCALES = [
     ['klarer Auftrag', 'feste Abenteuer mit Spielraum', 'Mischung aus Abenteuern und eigenen Zielen', 'offene Welt', 'Sandbox']],
   ['simulation', 'Simulation', 'Wie realistisch bilden die Regeln die Welt ab, unabhängig von ihrer Menge? 1 = abstrakt · 5 = Simulation',
     ['abstrakt, Regeln dienen der Dramaturgie', 'überwiegend abstrakt', 'einzelne bodenständige Teilsysteme', 'realitätsnah', 'Simulation bis ins Detail']],
-  ['vorbereitung', 'Vorbereitung', 'Wie viel muss die Spielleitung vorbereiten? 1 = sofort loslegen · 5 = sehr aufwendig',
+  ['vorbereitung', 'Vorbereitungsaufwand', 'Wie viel ist vor dem ersten Abend vorzubereiten – von der Spielleitung oder, bei Spielen ohne Spielleitung, von der Gruppe? 1 = sofort loslegen · 5 = sehr aufwendig',
     ['sofort loslegen', 'kurz, ein Heft lesen', 'Abenteuer lesen, Szenen vorbereiten', 'aufwendig: dichte Welt oder Kampagne', 'sehr aufwendig: Welt, Kampagne und viele Regeln']],
 ];
 
+// Stufentext zu einem Wert; halbe Werte liegen zwischen zwei Stufen.
+function levelText(levels, v) {
+  const n = Number(v);
+  if (Number.isInteger(n)) return levels[n - 1] || '';
+  return `zwischen „${levels[Math.floor(n) - 1]}“ und „${levels[Math.ceil(n) - 1]}“`;
+}
+
 function scaleLabel(key, v) {
-  const raw = SCALE_LABELS[key][Math.round(v) - 1] || '';
-  if (Number.isInteger(v)) return raw;
-  return 'etwa ' + raw.replace(/^\d+\s*=\s*/, '');
+  const levels = SCALE_LABELS[key].map((l) => l.replace(/^\d+\s*=\s*/, ''));
+  return Number.isInteger(Number(v)) ? SCALE_LABELS[key][v - 1] || '' : levelText(levels, v);
 }
 
 // -------------------------------------------------------- Schwarzes Regal
