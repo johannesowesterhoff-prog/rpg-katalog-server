@@ -7,12 +7,15 @@ import { el, esc, toast, fmtScale, fmtDate, gameCard, emptyState, autocomplete, 
 const todayIso = () => new Date().toLocaleDateString('sv-SE');
 
 const SCALE_STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-// Interne Wahlomat-Achsen (siehe wahlomat.js); werden nur im Editor gezeigt.
+// Spielgefühl-Werte (siehe wahlomat.js und detail.js): öffentlich auf der Detailseite,
+// die Begründungen bleiben intern.
 const WAHLOMAT_FIELDS = [
   ['gefahr', 'Bedrohung & Druck', '1 = entspannt und sicher · 5 = existenziell bedrohlich (im Wahlomat zusammen mit „Folgen des Scheiterns“ als „Wie hart soll es werden?“ abgefragt)'],
   ['letalitaet', 'Folgen des Scheiterns', '1 = Handlung geht immer weiter · 5 = echter Verlust bis Charaktertod (im Wahlomat zusammen mit „Bedrohung“ abgefragt)'],
   ['figurenkompetenz', 'Figurenkompetenz', '1,5 = Alltagsmenschen · 3 = fähige Abenteurer:innen · 5 = große Held:innen'],
-  ['handlungsfreiheit', 'Handlungsfreiheit', '1 = klarer Auftrag · 5 = Gruppe setzt Ziele und Richtung'],
+  ['handlungsfreiheit', 'Handlungsfreiheit', '1 = klarer Auftrag · 5 = Gruppe setzt Ziele und Richtung (gemeint ist die Wahl der Ziele, nicht der Lösungsweg)'],
+  ['simulation', 'Simulation', '1 = abstrakt (Regeln bilden Dramaturgie ab) · 3 = einzelne bodenständige Teilsysteme · 5 = Simulation (Trefferzonen, Einzelwunden, Alltag mit Regeln); unabhängig von der Regelmenge (Crunch)'],
+  ['vorbereitung', 'Vorbereitung', '1 = sofort loslegen · 3 = Abenteuer lesen, Szenen vorbereiten · 4 = dichte Welt verinnerlichen ODER Kampagne aufbauen · 5 = beides plus viele Regeln'],
 ];
 let master = null;
 
@@ -462,7 +465,7 @@ export async function renderEditor(root, id) {
         <p><strong>Fluff:</strong> ${SCALE_LABELS.fluff.join(' · ')}</p>
       </div></details>
     <details class="wahlomat-internal" style="margin-top:var(--space-3)">
-      <summary class="muted" style="font-size:var(--text-sm);cursor:pointer">Wahlomat-Werte (intern)</summary>
+      <summary class="muted" style="font-size:var(--text-sm);cursor:pointer">Spielgefühl-Werte (Werte öffentlich, Begründungen intern)</summary>
       <div class="help-box" style="margin-top:var(--space-2)">Nur für den RPG-Wahlomat, nirgends im Katalog sichtbar.
         Die Werte sollen auf Recherche beruhen (Verlagsseite, Rezensionen, Foren) – unter jedem Wert kurz Begründung und Quelle notieren. Leer gelassene Werte schätzt der Wahlomat nur notdürftig aus den Tags.</div>
       <div class="grid-2">${WAHLOMAT_FIELDS.map(([key, label, hint]) => `<div class="field"><label for="f-wo-${key}">${esc(label)}</label>

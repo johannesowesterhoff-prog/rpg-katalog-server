@@ -165,14 +165,11 @@ const AKTIVITAETEN_TAGS = {
   weltgestaltung: new Set(['Gemeinsamer Weltenbau', 'Fraktionen', 'Aufbau einer Festung', 'Sandbox']),
 };
 
-// ---- Signal-Tagsets für die fünf nicht direkt im Katalog erfassten Achsen.
+// ---- Signal-Tagsets für die vier nicht direkt im Katalog erfassten Achsen.
 // Bewusst breit über Top+Sub-Genre, Top+Sub-Tone UND Spielfokus gestreut,
 // damit tatsächlich die recherchierten Sub-Tone-Tags (die genauesten Daten,
 // die wir pro Spiel haben) mit einfließen statt nur grobe Genre-Schubladen.
 const SIGNALS = {
-  weltHigh: new Set(['Space Opera', 'Weird Fantasy', 'Weird Fiction', 'Primal Punk', 'Cyberpunk', '(Post-)Apokalypse', 'Low-Fi Sci-Fi', 'Skurril', 'Märchenhaft', 'Märchenfantasy']),
-  weltLow: new Set(['Gegenwart / Modern', 'Krimi', 'Noir', '(Pseudo-)Historisch', 'Klassisch', 'Bodenständig']),
-
   gefahrHigh: new Set(['Existenzielle Angst', 'Brutal', 'Klaustrophobisch', 'Überlebenskampf', 'Horror', 'Überleben', 'Konsequenzenreich']),
   gefahrLow: new Set(['Gemütlich', 'Warmherzig', 'Verspielt', 'Einsteigerfreundlich', 'Kinderfreundlich / Familienrunden']),
 
@@ -197,25 +194,14 @@ function scaleFromTags(tags, highSet, lowSet, step = 0.45) {
   return Math.min(5, Math.max(1, Math.round(value * 2) / 2));
 }
 
-// Top-Genres, die auf übernatürliche/fantastische Elemente hindeuten. Trägt
-// ein Spiel eines davon ZUSAMMEN mit "Gegenwart / Modern" (z.B. Monster im
-// Alltag), zieht "Gegenwart / Modern" die Welt-Fremdheit nicht mehr künstlich
-// nach unten -- die Mischung aus Alltag und Übernatürlichem ist ja gerade der
-// Punkt solcher Settings, nicht pure Realitätsnähe.
-const FANTASTICAL_TOP_GENRES = new Set(['Fantasy', 'Science-Fiction', 'Horror', 'Cyberpunk', 'Superhelden', '(Post-)Apokalypse', 'Universal']);
-
 function automaticProfile(game) {
   // Spielweise-Tags (play_style) zählen für die Schätzungen mit – früher standen sie im Spielfokus.
   const focusAndStyle = [...game.play_focus, ...(game.play_style || [])];
   const allTags = [...game.genre_setting_top, ...game.genre_setting, ...focusAndStyle, ...game.tone_theme_top, ...game.tone_theme];
-  const modernButFantastical = game.genre_setting_top.includes('Gegenwart / Modern')
-    && game.genre_setting_top.some((t) => FANTASTICAL_TOP_GENRES.has(t));
-  const weltTags = modernButFantastical ? allTags.filter((t) => t !== 'Gegenwart / Modern') : allTags;
   const aktivitaeten = {};
   Object.entries(AKTIVITAETEN_TAGS).forEach(([key, set]) => { aktivitaeten[key] = anyCount(focusAndStyle, set) ? 4 : 1.5; });
 
   return {
-    welt_fremdheit: scaleFromTags(weltTags, SIGNALS.weltHigh, SIGNALS.weltLow),
     gefahr: scaleFromTags(allTags, SIGNALS.gefahrHigh, SIGNALS.gefahrLow),
     letalitaet: scaleFromTags(allTags, SIGNALS.letalHigh, SIGNALS.letalLow),
     figurenkompetenz: scaleFromTags(allTags, SIGNALS.figHigh, SIGNALS.figLow),
@@ -224,7 +210,7 @@ function automaticProfile(game) {
   };
 }
 
-const WAHLOMAT_AXES = ['welt_fremdheit', 'gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
+const WAHLOMAT_AXES = ['gefahr', 'letalitaet', 'figurenkompetenz', 'handlungsfreiheit'];
 
 function buildGames(catalog) {
   if (!catalog || !Array.isArray(catalog.games) || !catalog.games.length) {
