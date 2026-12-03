@@ -5,12 +5,12 @@ export const dec = (v) => (v == null ? null : String(v).replace('.', ','));
 export const fmtScale = (v) => (v == null ? '–' : String(Number(v)).replace('.', ','));
 
 export const SCALE_HELP = {
-  crunch: 'Crunch = Detailgrad der Regeln: was alles mechanisch simuliert wird.',
+  crunch: 'Crunch = Umfang und Detailgrad der Regeln: wie viele Werte, Sonderregeln und Teilsysteme es gibt.',
   narrative: 'Narrativ = Erzählmechanik: wie stark die Regeln narratives Spielen unterstützen.',
   fluff: 'Fluff = Ausarbeitung der Spielwelt: wie viel Lore es gibt – über alle offiziellen Veröffentlichungen, unabhängig davon, was davon im Regal steht.',
 };
 export const SCALE_LABELS = {
-  crunch: ['1 = sehr regelleicht', '2 = leicht', '3 = mittel', '4 = regelreich', '5 = Regelsimulation'],
+  crunch: ['1 = sehr regelleicht', '2 = leicht', '3 = mittel', '4 = regelreich', '5 = sehr regelreich'],
   narrative: ['1 = klassisch (Regeln lösen nur Aktionen auf)', '2 = wenig Erzählmechanik', '3 = ausgewogen', '4 = erzählmechanisch stark', '5 = durchgehend narrativ'],
   fluff: ['1 = kaum Weltmaterial', '2 = knappe Welt', '3 = solide ausgearbeitet', '4 = umfangreiche Welt', '5 = enzyklopädisch'],
 };
