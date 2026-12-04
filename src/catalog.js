@@ -266,10 +266,13 @@ export async function getStats() {
       SELECT language_label AS value, count(*)::int AS count FROM gd
       WHERE gd.status = 'published' GROUP BY language_label ORDER BY count DESC, value`),
     pool.query(`WITH ${cte}
-      SELECT round(avg(crunch)::numeric, 1) AS crunch, round(avg(narrative)::numeric, 1) AS narrativ, round(avg(fluff)::numeric, 1) AS fluff
+      SELECT round(avg(gd.crunch)::numeric, 1) AS crunch, round(avg(gd.narrative)::numeric, 1) AS narrativ, round(avg(gd.fluff)::numeric, 1) AS fluff,
+        ${WAHLOMAT_KEYS.map((k) => `round(avg((gd.wahlomat_profile->>'${k}')::numeric), 1) AS ${k}`).join(', ')}
       FROM gd WHERE gd.status = 'published'`),
     pool.query(`WITH ${cte}
-      SELECT slug, title, crunch, narrative, fluff FROM gd
+      SELECT gd.slug, gd.title, gd.crunch, gd.narrative, gd.fluff,
+        ${WAHLOMAT_KEYS.map((k) => `(gd.wahlomat_profile->>'${k}')::numeric AS ${k}`).join(', ')}
+      FROM gd
       WHERE gd.status = 'published' AND gd.crunch IS NOT NULL AND gd.narrative IS NOT NULL
       ORDER BY title`),
     pool.query(`WITH ${cte}

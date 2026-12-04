@@ -41,6 +41,22 @@ export function scaleBadges(g) {
   return `<div class="scale-badges">${one('crunch', 'Crunch')}${one('narrative', 'Narrativ')}${one('fluff', 'Fluff')}</div>`;
 }
 
+// Spielgefühl-Werte (Detail- und Statistikseite): [Schlüssel, Name, Erklärung, Stufen 1–5].
+export const FEEL_SCALES = [
+  ['gefahr', 'Bedrohung', 'Wie gefährlich ist die Welt? 1 = entspannt und sicher · 5 = existenziell bedrohlich',
+    ['entspannt und sicher', 'gelegentlich gefährlich', 'spürbar gefährlich', 'ständig unter Druck', 'existenziell bedrohlich']],
+  ['letalitaet', 'Folgen des Scheiterns', 'Was kostet ein Fehlschlag? 1 = die Handlung geht immer weiter · 5 = Tod der Figur jederzeit möglich',
+    ['die Handlung geht immer weiter', 'Rückschläge', 'spürbare Verluste', 'schwere Verluste', 'Tod der Figur jederzeit möglich']],
+  ['figurenkompetenz', 'Figurenkompetenz', 'Wie fähig sind die Figuren zu Beginn? 1 = Alltagsmenschen · 5 = große Held:innen',
+    ['Alltagsmenschen', 'Neulinge oder Underdogs', 'fähige Abenteurer:innen', 'Profis', 'große Held:innen']],
+  ['handlungsfreiheit', 'Handlungsfreiheit', 'Wer setzt die Ziele? 1 = klarer Auftrag · 5 = die Gruppe setzt Ziele und Richtung',
+    ['klarer Auftrag', 'feste Abenteuer mit Spielraum', 'Mischung aus Abenteuern und eigenen Zielen', 'offene Welt', 'Sandbox']],
+  ['simulation', 'Simulation', 'Wie realistisch bilden die Regeln die Welt ab, unabhängig von ihrer Menge? 1 = abstrakt · 5 = Simulation',
+    ['abstrakt, Regeln dienen der Dramaturgie', 'überwiegend abstrakt', 'einzelne bodenständige Teilsysteme', 'realitätsnah', 'Simulation bis ins Detail']],
+  ['vorbereitung', 'Vorbereitungsaufwand', 'Wie viel ist vor dem ersten Abend vorzubereiten – von der Spielleitung oder, bei Spielen ohne Spielleitung, von der Gruppe? 1 = sofort loslegen · 5 = sehr aufwendig',
+    ['sofort loslegen', 'kurz, ein Heft lesen', 'Abenteuer lesen, Szenen vorbereiten', 'aufwendig: dichte Welt oder Kampagne', 'sehr aufwendig: Welt, Kampagne und viele Regeln']],
+];
+
 export const STATUS_LABEL = { published: 'Veröffentlicht', draft: 'Entwurf', archived: 'Archiviert' };
 // Spielform eines Spielabends (Feld play_mode).
 export const PLAY_MODE_LABEL = { 'am-tisch': 'Am Tisch', online: 'Online' };

@@ -1,7 +1,7 @@
 // Detailseite eines Spiels: Einordnung, Produkte, Skalen, ähnliche Spiele.
 import { tagInfo, tagDescription } from './tags.js';
 import { api, setArchiveToken, hasArchiveToken, hasToken } from './api.js';
-import { el, esc, fmtScale, gameCard, emptyState, toast, SCALE_HELP, SCALE_LABELS, STATUS_LABEL, BINDING_LABEL, PLAY_MODE_LABEL, campaignSessionBadges, campaignHref, coverUrl, plannedSessionsList, uspList } from './ui.js';
+import { el, esc, fmtScale, gameCard, emptyState, toast, SCALE_HELP, SCALE_LABELS, STATUS_LABEL, BINDING_LABEL, PLAY_MODE_LABEL, campaignSessionBadges, campaignHref, coverUrl, plannedSessionsList, uspList, FEEL_SCALES } from './ui.js';
 
 // Deep-Link-Ziel im privaten "Schwarzen Regal" (separate PDF-Datenbank,
 // siehe handoff_archive_link.md). Format: #<archive_slug> -- das Regal läuft in
@@ -189,21 +189,6 @@ export async function renderDetail(root, slug, ctx) {
   }
 }
 
-// Spielgefühl-Werte auf der Detailseite: [Schlüssel, Name, Erklärung, Stufen 1–5].
-const FEEL_SCALES = [
-  ['gefahr', 'Bedrohung', 'Wie gefährlich ist die Welt? 1 = entspannt und sicher · 5 = existenziell bedrohlich',
-    ['entspannt und sicher', 'gelegentlich gefährlich', 'spürbar gefährlich', 'ständig unter Druck', 'existenziell bedrohlich']],
-  ['letalitaet', 'Folgen des Scheiterns', 'Was kostet ein Fehlschlag? 1 = die Handlung geht immer weiter · 5 = Tod der Figur jederzeit möglich',
-    ['die Handlung geht immer weiter', 'Rückschläge', 'spürbare Verluste', 'schwere Verluste', 'Tod der Figur jederzeit möglich']],
-  ['figurenkompetenz', 'Figurenkompetenz', 'Wie fähig sind die Figuren zu Beginn? 1 = Alltagsmenschen · 5 = große Held:innen',
-    ['Alltagsmenschen', 'Neulinge oder Underdogs', 'fähige Abenteurer:innen', 'Profis', 'große Held:innen']],
-  ['handlungsfreiheit', 'Handlungsfreiheit', 'Wer setzt die Ziele? 1 = klarer Auftrag · 5 = die Gruppe setzt Ziele und Richtung',
-    ['klarer Auftrag', 'feste Abenteuer mit Spielraum', 'Mischung aus Abenteuern und eigenen Zielen', 'offene Welt', 'Sandbox']],
-  ['simulation', 'Simulation', 'Wie realistisch bilden die Regeln die Welt ab, unabhängig von ihrer Menge? 1 = abstrakt · 5 = Simulation',
-    ['abstrakt, Regeln dienen der Dramaturgie', 'überwiegend abstrakt', 'einzelne bodenständige Teilsysteme', 'realitätsnah', 'Simulation bis ins Detail']],
-  ['vorbereitung', 'Vorbereitungsaufwand', 'Wie viel ist vor dem ersten Abend vorzubereiten – von der Spielleitung oder, bei Spielen ohne Spielleitung, von der Gruppe? 1 = sofort loslegen · 5 = sehr aufwendig',
-    ['sofort loslegen', 'kurz, ein Heft lesen', 'Abenteuer lesen, Szenen vorbereiten', 'aufwendig: dichte Welt oder Kampagne', 'sehr aufwendig: Welt, Kampagne und viele Regeln']],
-];
 
 // Stufentext zu einem Wert; halbe Werte liegen zwischen zwei Stufen.
 function levelText(levels, v) {
