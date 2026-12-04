@@ -1,7 +1,7 @@
 // Statistik-Seite: aggregierte Kennzahlen über die veröffentlichte Sammlung
 // (Verteilungen, Skalen-Durchschnitte, Spielabend-Auswertung).
 import { api } from './api.js';
-import { el, esc, emptyState, CAMPAIGN_KIND_LABEL, PLAY_MODE_LABEL, campaignSessionBadges, campaignSessionParts, campaignId, campaignHref, plannedSessionsList } from './ui.js';
+import { el, esc, emptyState, CAMPAIGN_KIND_LABEL, PLAY_MODE_LABEL, campaignSessionBadges, campaignSessionParts, campaignId, campaignHref, plannedSessionsList, FEEL_SCALES } from './ui.js';
 
 function barSection(title, rows) {
   const max = Math.max(1, ...rows.map((r) => r.count));
@@ -44,7 +44,7 @@ function wireDotTooltip(section) {
 // (1-5 in 0,5er-Schritten) wird ein Turm aus Punkten gestapelt, ein Punkt
 // pro Spiel mit genau diesem Wert. 3 ist die Skalenmitte und bekommt eine
 // kräftigere Mittellinie.
-function dotPlot(label, games, field) {
+function dotPlot(label, games, field, hint = '3 ist die Skalenmitte.') {
   const entries = games
     .map((g) => ({ title: g.title, value: g[field] == null ? null : Number(g[field]) }))
     .filter((e) => e.value != null);
@@ -74,7 +74,7 @@ function dotPlot(label, games, field) {
 
   return `<section class="section">
     <h2>${esc(label)}</h2>
-    <p class="muted" style="font-size:var(--text-xs);margin:-.4rem 0 var(--space-3)">Jeder Punkt ein Spiel mit diesem Wert · 3 ist die Skalenmitte.</p>
+    <p class="muted" style="font-size:var(--text-xs);margin:-.4rem 0 var(--space-3)">Jeder Punkt ein Spiel mit diesem Wert · ${esc(hint)}</p>
     ${entries.length ? `<div class="scatter-wrap">
       <svg viewBox="0 0 ${W} ${H}" class="scatter-svg" role="img" aria-label="Verteilung ${esc(label)}, Punkte pro Skalenwert">
         ${gridLines}
@@ -92,6 +92,9 @@ function statsTabs(active) {
   return `<nav class="admin-tabs" aria-label="Statistik">${items.map(([href, label, key]) =>
     `<a href="${href}"${key === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
 }
+
+// Durchschnitt mit einer Nachkommastelle und deutschem Komma, z. B. „3,0“.
+const fmtAvg = (v) => (v == null ? '–' : Number(v).toFixed(1).replace('.', ','));
 
 export async function renderStats(root, sub, params, id) {
   if (sub === 'spielabende') return renderSessionLog(root, params);
@@ -125,9 +128,9 @@ export async function renderStats(root, sub, params, id) {
   root.appendChild(tiles);
 
   const scaleTiles = el(`<div class="tiles">
-    <div class="card tile"><span class="num">${s.scales.crunch ?? '–'}</span><span class="lbl">Ø Crunch</span></div>
-    <div class="card tile"><span class="num">${s.scales.narrativ ?? '–'}</span><span class="lbl">Ø Narrativ</span></div>
-    <div class="card tile"><span class="num">${s.scales.fluff ?? '–'}</span><span class="lbl">Ø Fluff</span></div>
+    <div class="card tile"><span class="num">${fmtAvg(s.scales.crunch)}</span><span class="lbl">Ø Crunch</span></div>
+    <div class="card tile"><span class="num">${fmtAvg(s.scales.narrativ)}</span><span class="lbl">Ø Narrativ</span></div>
+    <div class="card tile"><span class="num">${fmtAvg(s.scales.fluff)}</span><span class="lbl">Ø Fluff</span></div>
   </div>`);
   root.appendChild(scaleTiles);
 
@@ -136,6 +139,21 @@ export async function renderStats(root, sub, params, id) {
   [['Crunch', 'crunch'], ['Narrativ', 'narrative'], ['Fluff', 'fluff']].forEach(([label, field]) => {
     const section = el(dotPlot(label, s.scatter, field));
     dotPlotGrid.appendChild(section);
+    wireDotTooltip(section);
+  });
+
+  // Spielgefühl: dieselben sechs Werte wie auf der Detailseite und im Wahlomat.
+  root.appendChild(el(`<section class="section">
+    <h2>Spielgefühl</h2>
+    <p class="muted" style="font-size:var(--text-xs);margin:-.4rem 0 0">Durchschnitt und Verteilung der sechs Werte, die auch auf den Spielseiten und im Wahlomat stehen.</p>
+  </section>`));
+  root.appendChild(el(`<div class="tiles">${FEEL_SCALES.map(([key, label]) =>
+    `<div class="card tile"><span class="num">${fmtAvg(s.scales[key])}</span><span class="lbl">Ø ${esc(label)}</span></div>`).join('')}</div>`));
+  const feelGrid = el('<div class="stat-grid"></div>');
+  root.appendChild(feelGrid);
+  FEEL_SCALES.forEach(([key, label, , levels]) => {
+    const section = el(dotPlot(label, s.scatter, key, `1 = ${levels[0]} · 5 = ${levels[4]}`));
+    feelGrid.appendChild(section);
     wireDotTooltip(section);
   });
 
