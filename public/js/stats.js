@@ -488,7 +488,7 @@ function buildCampaigns(sessions) {
       slug: newest.slug,
       kindLabel: parts.kindLabel,
       closed: parts.statusLabel === 'abgeschlossen',
-      total: Number(parts.sessionLabel.split('/')[1]),
+      total: parts.total,
       first: list[0].played_on,
       last: newest.played_on,
       announcementUrl: [...list].reverse().find((s) => s.campaign_announcement_url)?.campaign_announcement_url || null,

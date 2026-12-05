@@ -527,7 +527,7 @@ export async function renderEditor(root, id) {
         <div class="field narrow" style="margin:0"><label>Datum</label><input type="date" class="s-date" value="${esc(s.played_on ? String(s.played_on).slice(0, 10) : '')}"></div>
         <div class="field" style="margin:0"><label>Mitspieler:innen</label><input type="text" class="s-participants" value="${esc(s.participants || '')}"></div>
         <div class="field" style="margin:0"><label>Kampagne</label><input type="text" class="s-campaign" list="campaign-names" value="${esc(s.campaign || '')}"></div>
-        <div class="field narrow" style="margin:0"><label>Session-Nr.</label><input type="number" min="1" class="s-session-number" value="${esc(s.session_number || '')}"></div>
+        <div class="field narrow" style="margin:0"><label>Session-Nr.</label><input type="number" min="0" title="0 = Session Zero" class="s-session-number" value="${esc(s.session_number ?? '')}"></div>
         <div class="field narrow" style="margin:0"><label>Kampagnenart</label><select class="s-campaign-kind">
           <option value="">–</option>
           ${Object.entries(CAMPAIGN_KIND_LABEL).map(([v, l]) => `<option value="${v}" ${s.campaign_kind === v ? 'selected' : ''}>${l}</option>`).join('')}
@@ -1082,7 +1082,7 @@ export async function renderPlaySessions(root) {
         <div class="field" id="ps-game-field" style="margin:0"><label for="ps-game">Spiel (Katalog-Titel oder frei)</label></div>
         <div class="field" style="margin:0"><label for="ps-participants">Mitspieler:innen</label><input type="text" id="ps-participants"></div>
         <div class="field" style="margin:0"><label for="ps-campaign">Kampagne</label><input type="text" id="ps-campaign" list="ps-campaign-names"></div>
-        <div class="field narrow" style="margin:0"><label for="ps-session-number">Session-Nr.</label><input type="number" min="1" id="ps-session-number"></div>
+        <div class="field narrow" style="margin:0"><label for="ps-session-number">Session-Nr.</label><input type="number" min="0" title="0 = Session Zero" id="ps-session-number"></div>
         <div class="field narrow" style="margin:0"><label for="ps-campaign-kind">Kampagnenart</label><select id="ps-campaign-kind">
           <option value="">–</option>
           ${Object.entries(CAMPAIGN_KIND_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}
@@ -1189,7 +1189,7 @@ export async function renderPlaySessions(root) {
         <div class="field" id="e-game-field" style="margin:0"><label>Spiel (Katalog-Titel oder frei)</label></div>
         <div class="field" style="margin:0"><label>Mitspieler:innen</label><input type="text" class="e-participants" value="${esc(s.participants || '')}"></div>
         <div class="field" style="margin:0"><label>Kampagne</label><input type="text" class="e-campaign" list="ps-campaign-names" value="${esc(s.campaign || '')}"></div>
-        <div class="field narrow" style="margin:0"><label>Session-Nr.</label><input type="number" min="1" class="e-session-number" value="${esc(s.session_number || '')}"></div>
+        <div class="field narrow" style="margin:0"><label>Session-Nr.</label><input type="number" min="0" title="0 = Session Zero" class="e-session-number" value="${esc(s.session_number ?? '')}"></div>
         <div class="field narrow" style="margin:0"><label>Kampagnenart</label><select class="e-campaign-kind">
           <option value="">–</option>
           ${Object.entries(CAMPAIGN_KIND_LABEL).map(([v, l]) => `<option value="${v}" ${s.campaign_kind === v ? 'selected' : ''}>${l}</option>`).join('')}
@@ -1252,7 +1252,7 @@ export async function renderPlaySessions(root) {
           played_on: payload.played_on, participants: payload.participants, campaign: payload.campaign,
           campaign_status: payload.campaign_status, campaign_kind: payload.campaign_kind,
           campaign_announcement_url: payload.campaign_announcement_url,
-          session_number: payload.session_number ? Number(payload.session_number) : null,
+          session_number: payload.session_number === '' || payload.session_number == null ? null : Number(payload.session_number),
           role: payload.role, play_mode: payload.play_mode, note: payload.note, summary_url: payload.summary_url,
         });
         renderRows();
@@ -1351,7 +1351,7 @@ export async function renderPlaySessions(root) {
         played_on: payload.played_on, participants: payload.participants, campaign: payload.campaign,
         campaign_status: payload.campaign_status, campaign_kind: payload.campaign_kind,
         campaign_announcement_url: payload.campaign_announcement_url,
-        session_number: payload.session_number ? Number(payload.session_number) : null,
+        session_number: payload.session_number === '' || payload.session_number == null ? null : Number(payload.session_number),
         role: payload.role, play_mode: payload.play_mode, note: payload.note, summary_url: payload.summary_url,
       }, ...allSessions];
       renderRows();
