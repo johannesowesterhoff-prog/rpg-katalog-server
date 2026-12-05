@@ -108,7 +108,7 @@ const PRIORITY_OPTIONS = [
   ['Figurenbild', 'Figurenkompetenz'],
   ['Crunch', 'Crunch (Detailgrad der Regeln)'],
   ['Narrativ', 'Erzählmechanik (Narrativ)'],
-  ['Fluff', 'Welttiefe (Ausarbeitung der Spielwelt)'],
+  ['Fluff', 'Welt-Ausarbeitung (Fluff)'],
   ['Simulation', 'Simulation (Realismus der Regeln)'],
   ['Vorbereitung', 'Vorbereitungsaufwand'],
 ];
@@ -579,7 +579,7 @@ const RADAR_AXES = [
   ['gefahr', 'Bedrohung', 'Bedrohung & Druck'], ['handlungsfreiheit', 'Freiheit', 'Handlungsfreiheit'],
   ['letalitaet', 'Scheitern', 'Scheitern-Folgen'],
   ['figurenkompetenz', 'Figuren', 'Figurenkompetenz'], ['crunch', 'Crunch', 'Crunch'],
-  ['narrativ', 'Narrativ', 'Erzählmechanik (Narrativ)'], ['fluff', 'Welttiefe', 'Welttiefe (Ausarbeitung der Spielwelt)'],
+  ['narrativ', 'Narrativ', 'Erzählmechanik (Narrativ)'], ['fluff', 'Fluff', 'Welt-Ausarbeitung'],
   ['simulation', 'Simulation', 'Simulation'], ['vorbereitung', 'Vorbereitung', 'Vorbereitungsaufwand'],
 ];
 const fmtNum = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -1632,7 +1632,7 @@ export async function renderWahlomat(root, params, groupId = null) {
     const perPerson = group
       ? `<div class="tag-row">${members.map((m, j) => `<span class="badge">${esc(m.name)}: <strong>${Math.round(g.perPerson[j])}</strong></span>`).join('')}</div>`
       : '';
-    const breakdown = group ? '' : `<details><summary>Punkteaufschlüsselung</summary><div class="tag-row" style="margin-top:var(--space-2)">${Object.entries(g.breakdown).map(([n, v]) => `<span class="badge">${esc(n === 'Fluff' ? 'Welttiefe' : n)}: <strong>${v.toFixed(1)}</strong></span>`).join(' ')}</div></details>`;
+    const breakdown = group ? '' : `<details><summary>Punkteaufschlüsselung</summary><div class="tag-row" style="margin-top:var(--space-2)">${Object.entries(g.breakdown).map(([n, v]) => `<span class="badge">${esc(n)}: <strong>${v.toFixed(1)}</strong></span>`).join(' ')}</div></details>`;
     return `<article class="card wahlomat-result">
       <div class="wahlomat-result-top">
         <span class="faint">#${rank}${g.tied ? `<span class="wahlomat-tied" title="Gleiche Punktzahl wie andere Spiele. Zuerst entscheiden die Herzen (♥) bei den Besonderheiten, dann, wie viele der Wünsche (Genre, Ton, Spielstil) das Spiel insgesamt trifft – und danach, wie gezielt es passt, also ohne viel Ungewünschtes drumherum.">gleichauf</span>` : ''}</span>

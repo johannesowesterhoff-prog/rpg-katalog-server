@@ -454,15 +454,15 @@ export async function renderEditor(root, id) {
     <select id="f-${key}"><option value="">– noch offen –</option>
       ${SCALE_STEPS.map((v) => `<option value="${v}" ${Number(state[key]) === v ? 'selected' : ''}>${String(v).replace('.', ',')}</option>`).join('')}
     </select><div class="hint">${esc(SCALE_HELP[key])}</div></div>`;
-  const s3 = step(3, 'Skalen (Crunch, Narrativ, Welttiefe)', `
+  const s3 = step(3, 'Skalen (Crunch, Narrativ, Fluff)', `
     <div class="help-box">Die drei Skalen sind gleichwertig und laufen von 1 bis 5 in 0,5er-Schritten.
-      Zum Veröffentlichen sind Crunch und Narrativ nötig; Welttiefe darf offen bleiben.</div>
-    <div class="grid-2">${scaleSelect('crunch', 'Crunch – Detailgrad der Regeln')}${scaleSelect('narrative', 'Narrativ – Erzählmechanik')}${scaleSelect('fluff', 'Welttiefe – Ausarbeitung der Spielwelt (Lore)')}</div>
+      Zum Veröffentlichen sind Crunch und Narrativ nötig; Fluff darf offen bleiben.</div>
+    <div class="grid-2">${scaleSelect('crunch', 'Crunch – Detailgrad der Regeln')}${scaleSelect('narrative', 'Narrativ – Erzählmechanik')}${scaleSelect('fluff', 'Fluff – Ausarbeitung der Spielwelt (Lore)')}</div>
     <details><summary class="muted" style="font-size:var(--text-sm);cursor:pointer">Was bedeuten die Stufen?</summary>
       <div class="muted" style="font-size:var(--text-sm);margin-top:var(--space-2)">
         <p><strong>Crunch:</strong> ${SCALE_LABELS.crunch.join(' · ')}</p>
         <p><strong>Narrativ:</strong> ${SCALE_LABELS.narrative.join(' · ')}</p>
-        <p><strong>Welttiefe:</strong> ${SCALE_LABELS.fluff.join(' · ')}</p>
+        <p><strong>Fluff:</strong> ${SCALE_LABELS.fluff.join(' · ')}</p>
       </div></details>
     <details class="wahlomat-internal" style="margin-top:var(--space-3)">
       <summary class="muted" style="font-size:var(--text-sm);cursor:pointer">Spielgefühl-Werte (Werte öffentlich, Begründungen intern)</summary>

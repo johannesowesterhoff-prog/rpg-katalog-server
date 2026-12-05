@@ -537,7 +537,7 @@ const previewMeta = (base, url, image) => `
     <meta property="og:image" content="${esc(image || `${base}/og-image.png`)}">${image ? '' : `
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="RPG-Katalog – Rollenspiel-Sammlung mit Einordnung nach Crunch, Narrativ und Welttiefe">`}
+    <meta property="og:image:alt" content="RPG-Katalog – Rollenspiel-Sammlung mit Einordnung nach Crunch, Narrativ und Fluff">`}
     <meta name="twitter:card" content="summary_large_image">`;
 const sendIndex = (req, res) => {
   const base = `${req.protocol}://${req.headers.host}`;

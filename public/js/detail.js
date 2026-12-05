@@ -94,13 +94,13 @@ export async function renderDetail(root, slug, ctx) {
       <section class="section">
         <h2>Spielgefühl</h2>
         <h3 class="scale-group">Regeln und Welt</h3>
-        <div class="scale-detail">${scaleRow('crunch', 'Crunch')}${scaleRow('narrative', 'Narrativ')}${scaleRow('fluff', 'Welttiefe')}</div>
+        <div class="scale-detail">${scaleRow('crunch', 'Crunch')}${scaleRow('narrative', 'Narrativ')}${scaleRow('fluff', 'Fluff')}</div>
         ${feelShown ? `<h3 class="scale-group">Am Tisch</h3>
         <div class="scale-detail">${FEEL_SCALES.map(feelRow).join('')}</div>` : ''}
         <details class="scale-info"><summary>ⓘ Was bedeuten die Werte?</summary>
           <p><strong>Crunch</strong> = Umfang und Detailgrad der Regeln (wie viele Werte, Sonderregeln und Teilsysteme es gibt; wie realistisch sie sind, zeigt der Wert Simulation)</p>
           <p><strong>Narrativ</strong> = Erzählmechanik (wie stark die Regeln narratives Spielen unterstützen)</p>
-          <p><strong>Welttiefe</strong> = Ausarbeitung der Spielwelt (wie viel Lore es gibt, über alle offiziellen Veröffentlichungen – unabhängig vom eigenen Bestand)</p>
+          <p><strong>Fluff</strong> = Ausarbeitung der Spielwelt (wie viel Lore es gibt, über alle offiziellen Veröffentlichungen – unabhängig vom eigenen Bestand)</p>
           ${feelShown ? FEEL_SCALES.map(([, label, help]) => `<p><strong>${label}</strong> = ${esc(help)}</p>`).join('') : ''}
         </details>
       </section>
