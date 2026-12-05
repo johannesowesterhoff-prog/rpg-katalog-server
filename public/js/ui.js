@@ -79,21 +79,28 @@ export const CAMPAIGN_KIND_LABEL = {
 // Wird nur der letzte Abend auf "abgeschlossen" gesetzt, zeigen auch die
 // früheren Abende "abgeschlossen" und "Session x/M". "geplant" markiert eine
 // Kampagne, deren erster Termin noch aussteht.
+// Anzeige einer einzelnen Session-Nummer; 0 ist die Session Zero.
+export const sessionNumberLabel = (n) => (Number(n) === 0 ? 'Session Zero' : `Session ${esc(n)}`);
+
 export function campaignSessionParts(s, group) {
   if (!s.campaign) return null;
   const sorted = [...group].sort((a, b) => a.played_on.localeCompare(b.played_on) || ((a.session_number ?? 0) - (b.session_number ?? 0)));
-  const idx = s.session_number ?? (sorted.indexOf(s) + 1);
+  // Session-Nr. 0 = Session Zero: steht vor Session 1 und zählt nicht mit.
+  const isZero = (x) => x.session_number === 0;
+  const regular = sorted.filter((x) => !isZero(x));
+  const idx = s.session_number ?? (regular.indexOf(s) + 1);
   const last = sorted.at(-1) || s;
   const closed = last.campaign_status === 'abgeschlossen';
   // "geplant" gilt nur, solange der letzte Termin noch aussteht; danach läuft die Kampagne.
   const planned = last.campaign_status === 'geplant' && last.played_on > new Date().toLocaleDateString('sv-SE');
-  const numbered = sorted.filter((x) => x.session_number != null).map((x) => x.session_number);
-  const total = Math.max(sorted.length, idx, ...numbered);
+  const numbered = regular.filter((x) => x.session_number != null).map((x) => x.session_number);
+  const total = Math.max(regular.length, idx, ...numbered);
   return {
     name: s.campaign,
     kindLabel: CAMPAIGN_KIND_LABEL[s.campaign_kind] || null,
     statusLabel: closed ? 'abgeschlossen' : planned ? 'geplant' : 'laufend',
-    sessionLabel: `Session ${idx}/${total}`,
+    sessionLabel: isZero(s) ? 'Session Zero' : `Session ${idx}/${total}`,
+    total,
     announcementUrl: s.campaign_announcement_url || null,
   };
 }
@@ -260,7 +267,7 @@ export function plannedSessionsList(planned, { showGame = true, others = [] } = 
   return `<ul class="planned-list">${planned.map((s) => {
     const game = !showGame ? '' : s.slug ? `<a href="#/spiele/${esc(s.slug)}">${esc(s.title)}</a>` : esc(s.title);
     const bits = [
-      s.campaign ? `${esc(s.campaign)}${s.session_number ? `, Session ${esc(s.session_number)}` : ''}` : (s.session_number ? `Session ${esc(s.session_number)}` : ''),
+      s.campaign ? `${esc(s.campaign)}${s.session_number != null ? `, ${sessionNumberLabel(s.session_number)}` : ''}` : (s.session_number != null ? sessionNumberLabel(s.session_number) : ''),
       PLAY_MODE_LABEL[s.play_mode] || '',
       s.participants ? `mit ${esc(s.participants)}` : '',
     ].filter(Boolean);

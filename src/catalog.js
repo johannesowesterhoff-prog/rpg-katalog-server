@@ -4,6 +4,10 @@ import { pool, withTransaction } from './db.js';
 import { parseFilters, buildWhere, gameDetailCte, CARD_COLUMNS, SORTS, PAGE_SIZE, PLAYED } from './filters.js';
 import { BACKUP_TABLES, backupSelect } from './backupTables.js';
 
+// Session-Nummer: leer -> null, sonst Zahl. 0 steht für die Session Zero
+// (Vorbesprechung vor der eigentlichen Kampagne) und darf nicht als "leer" gelten.
+const sessionNumber = (v) => (v === '' || v == null ? null : Number(v));
+
 // ------------------------------------------------------------- Hilfsfunktionen
 export function slugify(text) {
   return String(text)
@@ -576,7 +580,7 @@ function validatePlaySessionPayload(payload) {
   if (hasGame === hasExternal) push('game', 'Entweder ein Katalog-Spiel oder ein externer Titel -- nicht beides, nicht keins.');
   if (payload.campaign_status && !['geplant', 'laufend', 'abgeschlossen'].includes(payload.campaign_status)) push('campaign_status', 'Ungültiger Kampagnenstatus.');
   if (payload.campaign_kind && !['one-shot', 'few-shot', 'kampagne', 'epische-kampagne', 'sandbox-szenarien'].includes(payload.campaign_kind)) push('campaign_kind', 'Ungültige Kampagnenart.');
-  if (payload.session_number && (!Number.isInteger(Number(payload.session_number)) || Number(payload.session_number) < 1)) push('session_number', 'Sessionnummer muss eine positive Ganzzahl sein.');
+  if (sessionNumber(payload.session_number) != null && (!Number.isInteger(sessionNumber(payload.session_number)) || sessionNumber(payload.session_number) < 0)) push('session_number', 'Sessionnummer muss eine Ganzzahl ab 0 sein (0 = Session Zero).');
   if (payload.role && !['spielleiter', 'spieler'].includes(payload.role)) push('role', 'Ungültige Rolle.');
   if (payload.play_mode && !PLAY_MODES.includes(payload.play_mode)) push('play_mode', 'Ungültige Spielform.');
   return errors;
@@ -594,7 +598,7 @@ export async function createPlaySession(payload, actor) {
       payload.campaign ? String(payload.campaign).trim() : null,
       payload.campaign_status || null, payload.campaign_kind || null,
       payload.campaign_announcement_url ? String(payload.campaign_announcement_url).trim() : null,
-      payload.session_number ? Number(payload.session_number) : null,
+      sessionNumber(payload.session_number),
       payload.role || null, payload.play_mode || null],
   );
   await logAudit(pool, { actor, action: 'insert', entity: 'play_sessions', entityId: r.rows[0].id, diff: { played_on: payload.played_on } });
@@ -615,7 +619,7 @@ export async function updatePlaySession(id, payload, actor) {
       payload.campaign ? String(payload.campaign).trim() : null,
       payload.campaign_status || null, payload.campaign_kind || null,
       payload.campaign_announcement_url ? String(payload.campaign_announcement_url).trim() : null,
-      payload.session_number ? Number(payload.session_number) : null,
+      sessionNumber(payload.session_number),
       payload.role || null, payload.play_mode || null, id],
   );
   if (!r.rowCount) throw httpError(404, 'Eintrag nicht gefunden.');
@@ -681,7 +685,7 @@ async function upsertRelations(client, gameId, payload) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [gameId, s.played_on, s.participants || null, s.note || null, s.summary_url || null, s.campaign || null,
         s.campaign_status || null, s.campaign_kind || null, s.campaign_announcement_url || null,
-        s.session_number ? Number(s.session_number) : null, s.role || null,
+        sessionNumber(s.session_number), s.role || null,
         PLAY_MODES.includes(s.play_mode) ? s.play_mode : null],
     );
   }
