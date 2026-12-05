@@ -7,7 +7,7 @@ export const fmtScale = (v) => (v == null ? '–' : String(Number(v)).replace('.
 export const SCALE_HELP = {
   crunch: 'Crunch = Umfang und Detailgrad der Regeln: wie viele Werte, Sonderregeln und Teilsysteme es gibt.',
   narrative: 'Narrativ = Erzählmechanik: wie stark die Regeln narratives Spielen unterstützen.',
-  fluff: 'Welttiefe = Ausarbeitung der Spielwelt: wie viel Lore es gibt – über alle offiziellen Veröffentlichungen, unabhängig davon, was davon im Regal steht.',
+  fluff: 'Fluff = Ausarbeitung der Spielwelt: wie viel Lore es gibt – über alle offiziellen Veröffentlichungen, unabhängig davon, was davon im Regal steht.',
 };
 export const SCALE_LABELS = {
   crunch: ['1 = sehr regelleicht', '2 = leicht', '3 = mittel', '4 = regelreich', '5 = sehr regelreich'],
@@ -38,7 +38,7 @@ export function scaleBadges(g) {
       ${dots(v)}
     </div>`;
   };
-  return `<div class="scale-badges">${one('crunch', 'Crunch')}${one('narrative', 'Narrativ')}${one('fluff', 'Welttiefe')}</div>`;
+  return `<div class="scale-badges">${one('crunch', 'Crunch')}${one('narrative', 'Narrativ')}${one('fluff', 'Fluff')}</div>`;
 }
 
 // Spielgefühl-Werte (Detail- und Statistikseite): [Schlüssel, Name, Erklärung, Stufen 1–5].
