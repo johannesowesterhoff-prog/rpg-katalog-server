@@ -10,7 +10,7 @@ const MODE_DIMS = ['genreTop', 'genre', 'toneTop', 'tone', 'focus', 'style', 'ca
 const VIEW_KEY = 'rpg-katalog:ansicht';
 const DEFAULTS = { q: '', language: [], publisher: [], systemFamily: [], genreTop: [], genre: [], focus: [], style: [], campaign: [], toneTop: [], tone: [], crunchMin: 1, crunchMax: 5, narrativeMin: 1, narrativeMax: 5, fluffMin: 1, fluffMax: 5, sort: 'title', page: 1, ...Object.fromEntries(MODE_DIMS.map((k) => [k + 'Mode', 'OR'])) };
 const MULTI = ['language', 'publisher', 'systemFamily', 'genreTop', 'genre', 'focus', 'style', 'campaign', 'toneTop', 'tone'];
-const SCALES = [['crunch', 'Crunch'], ['narrative', 'Narrativ'], ['fluff', 'Fluff']];
+const SCALES = [['crunch', 'Crunch'], ['narrative', 'Narrativ'], ['fluff', 'Welttiefe']];
 
 export function stateFromQuery(params) {
   const s = structuredClone(DEFAULTS);
@@ -86,7 +86,7 @@ export function renderCatalog(root, ctx) {
           <option value="neu">Zuletzt geändert</option>
           <option value="crunch">Crunch</option>
           <option value="narrative">Narrativ</option>
-          <option value="fluff">Fluff</option>
+          <option value="fluff">Welttiefe</option>
         </select>
       </div>
     </div>

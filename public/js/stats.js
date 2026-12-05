@@ -39,7 +39,7 @@ function wireDotTooltip(section) {
   });
 }
 
-// Ein Punktwolken-Diagramm je Skala (Crunch/Narrativ/Fluff), unabhängig
+// Ein Punktwolken-Diagramm je Skala (Crunch/Narrativ/Welttiefe), unabhängig
 // voneinander -- keine Verknüpfung zwischen den drei Werten. Je Spielwert
 // (1-5 in 0,5er-Schritten) wird ein Turm aus Punkten gestapelt, ein Punkt
 // pro Spiel mit genau diesem Wert. 3 ist die Skalenmitte und bekommt eine
@@ -127,26 +127,28 @@ export async function renderStats(root, sub, params, id) {
   </div>`);
   root.appendChild(tiles);
 
+  // Spielgefühl: alle neun Werte, gegliedert wie auf der Spielseite.
+  root.appendChild(el(`<section class="section">
+    <h2>Spielgefühl</h2>
+    <p class="muted" style="font-size:var(--text-xs);margin:-.4rem 0 0">Durchschnitt und Verteilung der neun Werte, die auch auf den Spielseiten und im Wahlomat stehen.</p>
+    <h3 class="scale-group" style="margin-top:var(--space-4)">Regeln und Welt</h3>
+  </section>`));
   const scaleTiles = el(`<div class="tiles">
     <div class="card tile"><span class="num">${fmtAvg(s.scales.crunch)}</span><span class="lbl">Ø Crunch</span></div>
     <div class="card tile"><span class="num">${fmtAvg(s.scales.narrativ)}</span><span class="lbl">Ø Narrativ</span></div>
-    <div class="card tile"><span class="num">${fmtAvg(s.scales.fluff)}</span><span class="lbl">Ø Fluff</span></div>
+    <div class="card tile"><span class="num">${fmtAvg(s.scales.fluff)}</span><span class="lbl">Ø Welttiefe</span></div>
   </div>`);
   root.appendChild(scaleTiles);
 
   const dotPlotGrid = el('<div class="stat-grid"></div>');
   root.appendChild(dotPlotGrid);
-  [['Crunch', 'crunch'], ['Narrativ', 'narrative'], ['Fluff', 'fluff']].forEach(([label, field]) => {
+  [['Crunch', 'crunch'], ['Narrativ', 'narrative'], ['Welttiefe', 'fluff']].forEach(([label, field]) => {
     const section = el(dotPlot(label, s.scatter, field));
     dotPlotGrid.appendChild(section);
     wireDotTooltip(section);
   });
 
-  // Spielgefühl: dieselben sechs Werte wie auf der Detailseite und im Wahlomat.
-  root.appendChild(el(`<section class="section">
-    <h2>Spielgefühl</h2>
-    <p class="muted" style="font-size:var(--text-xs);margin:-.4rem 0 0">Durchschnitt und Verteilung der sechs Werte, die auch auf den Spielseiten und im Wahlomat stehen.</p>
-  </section>`));
+  root.appendChild(el(`<section class="section"><h3 class="scale-group">Am Tisch</h3></section>`));
   root.appendChild(el(`<div class="tiles">${FEEL_SCALES.map(([key, label]) =>
     `<div class="card tile"><span class="num">${fmtAvg(s.scales[key])}</span><span class="lbl">Ø ${esc(label)}</span></div>`).join('')}</div>`));
   const feelGrid = el('<div class="stat-grid"></div>');
