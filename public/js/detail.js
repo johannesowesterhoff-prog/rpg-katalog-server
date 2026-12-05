@@ -35,7 +35,7 @@ export async function renderDetail(root, slug, ctx) {
       <span class="badge badge-lang">${esc(g.language_code)}</span>
       ${g.status !== 'published' ? `<span class="badge badge-status ${g.status}">${STATUS_LABEL[g.status]}</span>` : ''}
     </div>
-    ${g.original_title ? `<p class="muted" style="margin-top:.4rem">Originaltitel: ${esc(g.original_title)}</p>` : ''}
+    ${g.original_title && g.original_title.trim() !== g.title.trim() ? `<p class="muted" style="margin-top:.4rem">Originaltitel: ${esc(g.original_title)}</p>` : ''}
     <p class="lede muted" style="margin-top:.6rem;max-width:70ch">${esc(g.short_description)}</p>
     ${uspList(g).replace('class="usp"', 'class="usp usp-detail"')}
     <div class="row-actions" style="margin-top:var(--space-4)">
