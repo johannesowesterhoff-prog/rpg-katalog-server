@@ -88,7 +88,7 @@ function dotPlot(label, games, field, hint = '3 ist die Skalenmitte.') {
 
 // Reiter oben auf der Statistikseite: Übersicht und das Spielabend-Protokoll.
 function statsTabs(active) {
-  const items = [['#/statistik', 'Übersicht', 'overview'], ['#/statistik/jahr', 'Spieljahr', 'year'], ['#/statistik/spielabende', 'Spielabende', 'sessions'], ['#/statistik/kampagnen', 'Kampagnen', 'campaigns']];
+  const items = [['#/statistik', 'Übersicht', 'overview'], ['#/statistik/spielabende', 'Spielabende', 'sessions'], ['#/statistik/kampagnen', 'Kampagnen', 'campaigns']];
   return `<nav class="admin-tabs" aria-label="Statistik">${items.map(([href, label, key]) =>
     `<a href="${href}"${key === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
 }
@@ -98,7 +98,12 @@ const fmtAvg = (v) => (v == null ? '–' : Number(v).toFixed(1).replace('.', ','
 
 export async function renderStats(root, sub, params, id) {
   if (sub === 'spielabende') return renderSessionLog(root, params);
-  if (sub === 'jahr') return renderYear(root, id);
+  // Alte Adresse des früheren Reiters „Spieljahr“ → Spielabende mit Jahresfilter.
+  if (sub === 'jahr') {
+    const qs = new URLSearchParams(id ? { jahr: id } : {});
+    history.replaceState(null, '', `#/statistik/spielabende${id ? `?${qs}` : ''}`);
+    return renderSessionLog(root, qs);
+  }
   if (sub === 'kampagnen') return id ? renderCampaign(root, decodeURIComponent(id)) : renderCampaignList(root);
   root.innerHTML = '<div class="catalog-head"><div class="skeleton" style="height:220px"></div></div>';
   document.title = 'Statistik – RPG-Katalog';
@@ -276,7 +281,8 @@ function calendarSection(sessions, years) {
 // Alle protokollierten Spielabende, filterbar nach Jahr, Spiel, Kampagne und
 // Freitext (Spiel, Kampagne, Mitspieler:innen; Notizen sind nicht öffentlich). Die Filter stehen in der URL, z. B.
 // #/statistik/spielabende?jahr=2026&spiel=forbidden-lands, damit sich eine
-// Ansicht teilen lässt. "Meistgespielt" steht bewusst nur auf der Übersicht.
+// Ansicht teilen lässt. Die Auswertung (sessionReport) folgt den Filtern, mit
+// gewähltem Jahr ist es die Jahresauswertung.
 // Die Kampagnen-Badges zählen über alle Abende, damit "Session x/M" auch
 // gefiltert stimmt.
 async function renderSessionLog(root, params) {
@@ -332,14 +338,21 @@ async function renderSessionLog(root, params) {
     <select id="sl-campaign" aria-label="Kampagne"><option value="">Alle Kampagnen</option>${campaigns.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
     <select id="sl-role" aria-label="Rolle"><option value="">Alle Rollen</option>${Object.entries(ROLE_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
     <select id="sl-mode" aria-label="Spielform"><option value="">Am Tisch &amp; online</option>${Object.entries(PLAY_MODE_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
-    ${years.length ? `<select id="sl-year" aria-label="Jahr"><option value="">Alle Jahre</option>${years.map((y) => `<option value="${y}">${y}</option>`).join('')}</select>` : ''}
     <button type="button" class="btn btn-sm" id="sl-reset" hidden>Filter zurücksetzen</button>
   </div>`);
+  // Jahresauswahl als Knöpfe über den Filtern: „Alle Jahre“ oder ein Spieljahr.
+  const yearChips = el(`<nav class="year-chips" aria-label="Jahr">
+    <button type="button" class="tm-chip" data-year="">Alle Jahre</button>
+    ${years.map((y) => `<button type="button" class="tm-chip" data-year="${y}">${y}</button>`).join('')}
+  </nav>`);
+  const syncYearChips = () => yearChips.querySelectorAll('[data-year]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === (state.year ? String(state.year) : ''))));
+  yearChips.querySelectorAll('[data-year]').forEach((b) => b.addEventListener('click', () => { state.year = b.dataset.year ? Number(b.dataset.year) : null; update(); }));
+  syncYearChips();
+  if (years.length) root.appendChild(yearChips);
   root.appendChild(filters);
   const qInput = filters.querySelector('#sl-q');
   const gameSel = filters.querySelector('#sl-game');
   const campSel = filters.querySelector('#sl-campaign');
-  const yearSel = filters.querySelector('#sl-year');
   const modeSel = filters.querySelector('#sl-mode');
   const roleSel = filters.querySelector('#sl-role');
   qInput.value = state.q;
@@ -347,7 +360,6 @@ async function renderSessionLog(root, params) {
   campSel.value = state.campaign;
   modeSel.value = PLAY_MODE_LABEL[state.mode] ? state.mode : '';
   roleSel.value = ROLE_LABEL[state.role] ? state.role : '';
-  if (yearSel) yearSel.value = state.year ? String(state.year) : '';
 
   const content = el('<div></div>');
   root.appendChild(content);
@@ -401,14 +413,19 @@ async function renderSessionLog(root, params) {
 
 
     content.innerHTML = '';
+    const dayCount = new Set(sessions.map((s) => s.played_on)).size;
     content.appendChild(el(`<div class="tiles">
-      <div class="card tile"><span class="num">${sessions.length}</span><span class="lbl">Spielabende</span></div>
+      <div class="card tile"><span class="num">${sessions.length}</span><span class="lbl">Spielabende${state.year ? ` ${state.year}` : ''}</span></div>
+      ${dayCount !== sessions.length ? `<div class="card tile"><span class="num">${dayCount}</span><span class="lbl">Spieltage</span></div>` : ''}
       <div class="card tile"><span class="num">${new Set(sessions.map(gameKey)).size}</span><span class="lbl">verschiedene Spiele</span></div>
+      <div class="card tile"><span class="num">${new Set(sessions.filter((s) => s.campaign).map(campaignId)).size}</span><span class="lbl">Kampagnen</span></div>
       <div class="card tile"><span class="num">${sessions.filter((s) => s.play_mode === 'am-tisch').length}</span><span class="lbl">× am Tisch</span></div>
       <div class="card tile"><span class="num">${sessions.filter((s) => s.play_mode === 'online').length}</span><span class="lbl">× online</span></div>
       <div class="card tile"><span class="num">${sessions.filter((s) => s.role === 'spielleiter').length}</span><span class="lbl">× Spielleiter:in</span></div>
       <div class="card tile"><span class="num">${sessions.filter((s) => s.role === 'spieler').length}</span><span class="lbl">× Spieler:in</span></div>
     </div>`));
+
+    if (sessions.length) content.appendChild(sessionReport(sessions, all, state.year, data.planned || []));
 
     const calYears = state.year ? [state.year] : [...new Set(sessions.map(yearOf))].sort((a, b) => b - a);
     if (sessions.length) content.appendChild(calendarSection(sessions, calYears));
@@ -442,26 +459,23 @@ async function renderSessionLog(root, params) {
     content.appendChild(list);
   }
 
-  function update() { syncUrl(); renderContent(); }
+  function update() { syncUrl(); syncYearChips(); renderContent(); }
   qInput.addEventListener('input', () => { state.q = qInput.value; update(); });
   gameSel.addEventListener('change', () => { state.game = gameSel.value; update(); });
   campSel.addEventListener('change', () => { state.campaign = campSel.value; update(); });
   modeSel.addEventListener('change', () => { state.mode = modeSel.value; update(); });
   roleSel.addEventListener('change', () => { state.role = roleSel.value; update(); });
-  if (yearSel) yearSel.addEventListener('change', () => { state.year = yearSel.value ? Number(yearSel.value) : null; update(); });
   filters.querySelector('#sl-reset').addEventListener('click', () => {
     Object.assign(state, { year: null, game: '', campaign: '', q: '', mode: '', role: '' });
     qInput.value = ''; gameSel.value = ''; campSel.value = ''; modeSel.value = ''; roleSel.value = '';
-    if (yearSel) yearSel.value = '';
     update();
   });
   renderContent();
 }
 
-// ------------------------------------------------------------ Spieljahr
-// Jahresauswertung: alle gespielten Abende eines Kalenderjahres auf einer
-// Seite (#/statistik/jahr/2026). Ohne Jahr in der Adresse gilt das neueste
-// Jahr mit Spielabenden. Geplante Termine zählen nicht mit.
+// ------------------------------------------------------------ Auswertung
+// Auswertung unter Spielabende: folgt allen Filtern, mit Jahr also die
+// Auswertung eines Spieljahres. Geplante Termine zählen nicht mit.
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const countBy = (list, keyFn) => {
   const m = new Map();
@@ -469,109 +483,65 @@ const countBy = (list, keyFn) => {
   return m;
 };
 
-async function renderYear(root, id) {
-  root.innerHTML = '<div class="catalog-head"><div class="skeleton" style="height:220px"></div></div>';
-  let data;
-  try {
-    data = await api('/api/play-sessions.json');
-  } catch (e) {
-    root.innerHTML = '';
-    root.appendChild(emptyState('Spieljahr nicht verfügbar', e.message));
-    return;
-  }
-  const all = data.sessions;
+function sessionReport(sessions, all, year, plannedAll) {
   const yearOf = (s) => Number(s.played_on.slice(0, 4));
   const gameKey = (s) => s.slug || `x:${s.title}`;
-  const years = [...new Set(all.map(yearOf))].sort((a, b) => b - a);
-  const year = years.includes(Number(id)) ? Number(id) : years[0];
-
-  root.innerHTML = '';
-  root.appendChild(el(`<section class="catalog-head">
-    <h1>Statistik</h1>
-    <p class="lede">Die Auswertung für ein Spieljahr.</p>
-  </section>`));
-  root.appendChild(el(statsTabs('year')));
-  if (!year) {
-    document.title = 'Spieljahr – Statistik – RPG-Katalog';
-    root.appendChild(emptyState('Noch keine Spielabende', 'Sobald ein Spielabend protokolliert ist, erscheint hier die Jahresauswertung.'));
-    return;
+  const suffix = year ? ` ${year}` : '';
+  const wrap = el('<div class="session-report"></div>');
+  const planned = year ? plannedAll.filter((s) => yearOf(s) === year) : [];
+  if (planned.length) {
+    wrap.appendChild(el(`<p class="muted" style="margin:-1rem 0 var(--space-6)">Dazu ${planned.length === 1 ? 'ist noch 1 Termin' : `sind noch ${planned.length} Termine`} in ${year} geplant (zählen hier nicht mit).</p>`));
   }
-  document.title = `Spieljahr ${year} – Statistik – RPG-Katalog`;
-  if (id && Number(id) !== year) history.replaceState(null, '', `#/statistik/jahr/${year}`);
 
-  const sessions = all.filter((s) => yearOf(s) === year);
-  const earlier = all.filter((s) => yearOf(s) < year);
-  const planned = (data.planned || []).filter((s) => yearOf(s) === year);
-  const days = new Set(sessions.map((s) => s.played_on)).size;
   const gameCounts = countBy(sessions, gameKey);
-  const campaigns = buildCampaigns(sessions);
-  const allCampaigns = new Map(buildCampaigns(all).map((c) => [c.id, c]));
   const titleOf = new Map(sessions.map((s) => [gameKey(s), s]));
   const titleLink = (s) => (s.slug ? `<a href="#/spiele/${esc(s.slug)}">${esc(s.title)}</a>` : `${esc(s.title)} <span class="faint" style="font-size:var(--text-xs)">(extern)</span>`);
   const times = (n) => (n === 1 ? '1 Abend' : `${n} Abende`);
-
-  root.appendChild(el(`<nav class="year-chips" aria-label="Jahr">${years.map((y) =>
-    `<a class="tm-chip" href="#/statistik/jahr/${y}"${y === year ? ' aria-current="page"' : ''}>${y}</a>`).join('')}</nav>`));
-
-  root.appendChild(el(`<div class="tiles">
-    <div class="card tile"><span class="num">${sessions.length}</span><span class="lbl">Spielabende</span></div>
-    ${days !== sessions.length ? `<div class="card tile"><span class="num">${days}</span><span class="lbl">Spieltage</span></div>` : ''}
-    <div class="card tile"><span class="num">${gameCounts.size}</span><span class="lbl">verschiedene Spiele</span></div>
-    <div class="card tile"><span class="num">${campaigns.length}</span><span class="lbl">Kampagnen</span></div>
-    <div class="card tile"><span class="num">${sessions.filter((s) => s.play_mode === 'am-tisch').length}</span><span class="lbl">× am Tisch</span></div>
-    <div class="card tile"><span class="num">${sessions.filter((s) => s.play_mode === 'online').length}</span><span class="lbl">× online</span></div>
-    <div class="card tile"><span class="num">${sessions.filter((s) => s.role === 'spielleiter').length}</span><span class="lbl">× Spielleiter:in</span></div>
-    <div class="card tile"><span class="num">${sessions.filter((s) => s.role === 'spieler').length}</span><span class="lbl">× Spieler:in</span></div>
-  </div>`));
-  if (planned.length) {
-    root.appendChild(el(`<p class="muted" style="margin:-1rem 0 var(--space-6)">Dazu ${planned.length === 1 ? 'ist noch 1 Termin' : `sind noch ${planned.length} Termine`} in ${year} geplant (zählen hier nicht mit).</p>`));
-  }
-
-  // Meistgespielt und Kampagnen dieses Jahres.
-  const top = [...gameCounts.entries()].sort((a, b) => b[1] - a[1] || titleOf.get(a[0]).title.localeCompare(titleOf.get(b[0]).title, 'de'));
+  const top = [...gameCounts.entries()].sort((a, b) => b[1] - a[1] || titleOf.get(a[0]).title.localeCompare(titleOf.get(b[0]).title, 'de')).slice(0, 10);
   const lastOf = (k) => sessions.filter((s) => gameKey(s) === k).map((s) => s.played_on).sort().at(-1);
-  campaigns.sort((a, b) => b.sessions.length - a.sessions.length || b.last.localeCompare(a.last));
+  const campaigns = buildCampaigns(sessions).sort((a, b) => b.sessions.length - a.sessions.length || b.last.localeCompare(a.last)).slice(0, 10);
+  const allCampaigns = new Map(buildCampaigns(all).map((c) => [c.id, c]));
   const campaignHtml = campaigns.length ? `<ol class="stat-list">${campaigns.map((c) => {
     const whole = allCampaigns.get(c.id);
-    const status = whole?.closed ? 'abgeschlossen' : 'laufend';
     return `<li>
-      <a href="#/statistik/kampagnen/${esc(c.id)}" class="campaign-name-link">${esc(c.name)}</a> <span class="faint" style="font-size:var(--text-xs)">(${status}${c.kindLabel ? `, ${esc(c.kindLabel)}` : ''})</span>
+      <a href="#/statistik/kampagnen/${esc(c.id)}" class="campaign-name-link">${esc(c.name)}</a> <span class="faint" style="font-size:var(--text-xs)">(${whole?.closed ? 'abgeschlossen' : 'laufend'}${c.kindLabel ? `, ${esc(c.kindLabel)}` : ''})</span>
       <br>${gameLink(c.title, c.slug)}
-      <span class="muted">${times(c.sessions.length)} in ${year}${whole && whole.sessions.length !== c.sessions.length ? `, insgesamt ${whole.sessions.length}` : ''} · ${esc(dateRange(c))}</span>
+      <span class="muted">${times(c.sessions.length)}${suffix ? ` in${suffix}` : ''}${whole && whole.sessions.length !== c.sessions.length ? `, insgesamt ${whole.sessions.length}` : ''} · ${esc(dateRange(c))}</span>
     </li>`;
-  }).join('')}</ol>` : '<p class="muted">Keine Kampagnenabende in diesem Jahr.</p>';
-  root.appendChild(el(`<div class="stat-grid">
-    <section class="section"><h2>Meistgespielt ${year}</h2><ol class="stat-list">${top.map(([k, n]) => `<li>
+  }).join('')}</ol>` : '<p class="muted">Keine Kampagnenabende.</p>';
+  wrap.appendChild(el(`<div class="stat-grid">
+    <section class="section"><h2>Meistgespielt${suffix}</h2><ol class="stat-list">${top.map(([k, n]) => `<li>
       ${titleLink(titleOf.get(k))}
       <span class="muted">${n}× gespielt, zuletzt ${fmtDateOnly(lastOf(k))}</span>
     </li>`).join('')}</ol></section>
-    <section class="section"><h2>Kampagnen ${year}</h2>${campaignHtml}</section>
+    <section class="section"><h2>Kampagnen${suffix}</h2>${campaignHtml}</section>
   </div>`));
 
-  // Verteilungen: Monate, Wochentage, Mitspieler:innen.
-  const months = MONTHS.map((name, m) => ({ value: name, count: sessions.filter((s) => Number(s.played_on.slice(5, 7)) === m + 1).length }));
+  // Verteilungen: mit Jahr pro Monat, sonst pro Jahr; dazu Wochentage und Mitspieler:innen.
+  const timeRows = year
+    ? MONTHS.map((name, m) => ({ value: name, count: sessions.filter((s) => Number(s.played_on.slice(5, 7)) === m + 1).length }))
+    : [...countBy(sessions, (s) => String(yearOf(s))).entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }));
   const weekdayCounts = countBy(sessions, (s) => WEEKDAYS[(new Date(`${s.played_on}T12:00:00Z`).getUTCDay() + 6) % 7]);
   const weekdays = WEEKDAYS.map((d) => ({ value: d, count: weekdayCounts.get(d) || 0 })).filter((r) => r.count);
   const people = new Map();
   sessions.forEach((s) => splitPeople(s.participants).forEach((n) => people.set(n, (people.get(n) || 0) + 1)));
   const peopleRows = [...people.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, 15).map(([value, count]) => ({ value, count }));
-  root.appendChild(el(`<div class="stat-grid">
-    ${barSection('Spielabende pro Monat', months)}
+  wrap.appendChild(el(`<div class="stat-grid">
+    ${barSection(year ? 'Spielabende pro Monat' : 'Spielabende pro Jahr', timeRows)}
     ${barSection('Wochentage', weekdays)}
     ${peopleRows.length ? barSection('Häufigste Mitspieler:innen', peopleRows) : ''}
   </div>`));
 
-  // Erstmals gespielt: nur sinnvoll, wenn es frühere Jahre gibt.
+  // Erstmals gespielt: nur mit Jahr und wenn es frühere Jahre gibt.
+  const earlier = year ? all.filter((s) => yearOf(s) < year) : [];
   if (earlier.length) {
     const known = new Set(earlier.map(gameKey));
     const fresh = [...gameCounts.keys()].filter((k) => !known.has(k)).map((k) => titleOf.get(k)).sort((a, b) => a.title.localeCompare(b.title, 'de'));
-    root.appendChild(el(`<section class="section"><h2>Neu auf dem Tisch ${year}</h2>
+    wrap.appendChild(el(`<section class="section"><h2>Neu auf dem Tisch${suffix}</h2>
       ${fresh.length ? `<p>${fresh.map(titleLink).join(' · ')}</p>` : '<p class="muted">Nur Spiele, die schon in früheren Jahren auf dem Tisch lagen.</p>'}
     </section>`));
   }
-
-  root.appendChild(calendarSection(sessions, [year]));
-  root.appendChild(el(`<p><a class="btn btn-sm" href="#/statistik/spielabende?jahr=${year}">Alle Spielabende ${year} als Liste →</a></p>`));
+  return wrap;
 }
 
 // ------------------------------------------------------------ Kampagnen
