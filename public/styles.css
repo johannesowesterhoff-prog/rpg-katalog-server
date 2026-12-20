@@ -797,3 +797,8 @@ td.tag-desc { font-size: var(--text-sm); color: var(--text-muted); max-width: 32
 .wo-like[aria-pressed="true"] { color: #c2415d; border-color: #c2415d; background: rgba(194, 65, 93, .08); }
 .wo-like.is-static { cursor: default; color: #c2415d; }
 .wo-like-total { font-size: var(--text-xs); color: #c2415d; margin-right: var(--space-1); }
+
+/* Statistik → Spieljahr: Jahresauswahl als Chips. */
+.year-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 var(--space-6); }
+.year-chips .tm-chip { text-decoration: none; }
+.year-chips .tm-chip[aria-current="page"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
