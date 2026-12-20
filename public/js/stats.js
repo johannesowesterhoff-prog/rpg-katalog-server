@@ -425,10 +425,13 @@ async function renderSessionLog(root, params) {
       <div class="card tile"><span class="num">${sessions.filter((s) => s.role === 'spieler').length}</span><span class="lbl">× Spieler:in</span></div>
     </div>`));
 
-    if (sessions.length) content.appendChild(sessionReport(sessions, all, state.year, data.planned || []));
-
-    const calYears = state.year ? [state.year] : [...new Set(sessions.map(yearOf))].sort((a, b) => b - a);
-    if (sessions.length) content.appendChild(calendarSection(sessions, calYears));
+    // Reihenfolge: Kacheln, (Hinweis auf geplante Termine), Kalender, Auswertung.
+    if (sessions.length) {
+      const report = sessionReport(sessions, all, state.year, data.planned || []);
+      const calYears = state.year ? [state.year] : [...new Set(sessions.map(yearOf))].sort((a, b) => b - a);
+      report.insertBefore(calendarSection(sessions, calYears), report.querySelector('.stat-grid'));
+      content.appendChild(report);
+    }
 
     const list = el(`<section class="section">
       <h2>Spielabende (${sessions.length})</h2>
