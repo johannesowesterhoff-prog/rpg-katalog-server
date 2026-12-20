@@ -414,7 +414,7 @@ async function renderSessionLog(root, params) {
 
     content.innerHTML = '';
     const dayCount = new Set(sessions.map((s) => s.played_on)).size;
-    content.appendChild(el(`<div class="tiles">
+    content.appendChild(el(`<div class="tiles tiles-compact">
       <div class="card tile"><span class="num">${sessions.length}</span><span class="lbl">Spielabende${state.year ? ` ${state.year}` : ''}</span></div>
       ${dayCount !== sessions.length ? `<div class="card tile"><span class="num">${dayCount}</span><span class="lbl">Spieltage</span></div>` : ''}
       <div class="card tile"><span class="num">${new Set(sessions.map(gameKey)).size}</span><span class="lbl">verschiedene Spiele</span></div>
@@ -520,19 +520,15 @@ function sessionReport(sessions, all, year, plannedAll) {
     <section class="section"><h2>Kampagnen${suffix}</h2>${campaignHtml}</section>
   </div>`));
 
-  // Verteilungen: mit Jahr pro Monat, sonst pro Jahr; dazu Wochentage und Mitspieler:innen.
+  // Verteilungen: mit Jahr pro Monat, sonst pro Jahr; dazu Wochentage.
   const timeRows = year
     ? MONTHS.map((name, m) => ({ value: name, count: sessions.filter((s) => Number(s.played_on.slice(5, 7)) === m + 1).length }))
     : [...countBy(sessions, (s) => String(yearOf(s))).entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }));
   const weekdayCounts = countBy(sessions, (s) => WEEKDAYS[(new Date(`${s.played_on}T12:00:00Z`).getUTCDay() + 6) % 7]);
   const weekdays = WEEKDAYS.map((d) => ({ value: d, count: weekdayCounts.get(d) || 0 })).filter((r) => r.count);
-  const people = new Map();
-  sessions.forEach((s) => splitPeople(s.participants).forEach((n) => people.set(n, (people.get(n) || 0) + 1)));
-  const peopleRows = [...people.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, 15).map(([value, count]) => ({ value, count }));
   wrap.appendChild(el(`<div class="stat-grid">
     ${barSection(year ? 'Spielabende pro Monat' : 'Spielabende pro Jahr', timeRows)}
     ${barSection('Wochentage', weekdays)}
-    ${peopleRows.length ? barSection('Häufigste Mitspieler:innen', peopleRows) : ''}
   </div>`));
 
   // Erstmals gespielt: nur mit Jahr und wenn es frühere Jahre gibt.
