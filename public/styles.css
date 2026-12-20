@@ -666,7 +666,11 @@ span.tag:hover { color: var(--text-muted); border-color: transparent; background
 .cal-section { position: relative; }
 .cal-year { margin-bottom: var(--space-5); }
 .cal-year-head { display: flex; gap: var(--space-3); align-items: baseline; font-size: var(--text-sm); margin-bottom: var(--space-3); }
-.cal-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4) var(--space-4); }
+.cal-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); }
+/* Zwölf Monate immer in gleich vollen Reihen: 2, 3, 4 oder 6 pro Reihe. */
+@media (min-width: 560px) { .cal-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .cal-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .cal-months { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .cal-month-name { font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--space-1); }
 .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
 .cal-wd { font-size: 10px; color: var(--text-faint); padding-bottom: 2px; }
@@ -801,3 +805,11 @@ td.tag-desc { font-size: var(--text-sm); color: var(--text-muted); max-width: 32
 /* Statistik → Spielabende: Jahresauswahl als Knöpfe. */
 .year-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 var(--space-4); }
 .year-chips .tm-chip[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* Kompakte Kacheln (Spielabende): alle Kennzahlen passen auf eine Reihe. */
+.tiles.tiles-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-6); }
+@media (min-width: 600px) { .tiles.tiles-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .tiles.tiles-compact { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.tiles-compact .tile { padding: var(--space-3); }
+.tiles-compact .tile .num { font-size: 1.5rem; }
+.tiles-compact .tile .lbl { font-size: 11px; letter-spacing: .04em; }
